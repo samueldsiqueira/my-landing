@@ -8,7 +8,7 @@ import './site.css';
 // Layout raiz da landing. O jogo tem o seu, em (play)/layout.tsx.
 const title = `${person.name}: automação, integração de sistemas, sites e agentes de IA`;
 const description =
-  'Desenvolvedor e Analista de Sistemas, com trabalho em saúde e educação. Crio automações de processos, integrações entre sistemas, sites e sistemas web e agentes de IA. Fale comigo no WhatsApp.';
+  'Desenvolvedor e Analista de Sistemas, com trabalho em saúde e educação. Crio automações de processos, integrações entre sistemas, sites, sistemas web, projetos com sensores e agentes de IA. Fale comigo no WhatsApp.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

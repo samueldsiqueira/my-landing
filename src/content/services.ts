@@ -1,5 +1,5 @@
 // Serviços da landing page. Só fatos: "proof" aponta para um trabalho que existe (empregos em
-// profile.ts, este site), e os exemplos de "result" descrevem o serviço, não um cliente.
+// profile.ts, a startup em landing.ts, este site), e os exemplos de "result" descrevem o serviço, não um cliente.
 import { person } from './profile';
 
 export interface Service {
@@ -46,6 +46,17 @@ export const services: Service[] = [
     tools: ['TypeScript', 'React', 'Next.js', 'Node.js'],
     ask: 'Falar sobre um site ou sistema',
     message: 'Olá, Samuel! Vi o seu site e quero criar um site ou sistema.',
+  },
+  {
+    id: 'sensores',
+    name: 'Automação com sensores',
+    result:
+      'Sensores medem condições como temperatura e umidade. Os equipamentos ligam e desligam sozinhos, e os dados chegam até você.',
+    proof:
+      'Faço hoje: na Pedra Negra Agrosystems, startup que fundei com dois sócios, usamos ESP32 e sensores para ligar a bomba da irrigação e medir a temperatura de colmeias e a umidade da composteira.',
+    tools: ['ESP32', 'sensores'],
+    ask: 'Falar sobre sensores',
+    message: 'Olá, Samuel! Vi o seu site e quero um projeto com sensores.',
   },
   {
     id: 'ia',
