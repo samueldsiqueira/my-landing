@@ -77,6 +77,7 @@ test.describe('projetos da Vercel', () => {
         project(4, at('hamburgueria-da-Kenzie.vercel.app')),
         project(5, { link: { type: 'github', org: 'samueldsiqueira', repo: 'Kenzie-hamburgueria' } }),
         project(6, { link: { type: 'github', org: 'Kenzie-Academy', repo: 'loja' } }),
+        project(8, { name: 'center-rpg' }),
         // Usar React no nome não basta para sumir.
         project(7, { name: 'react-painel' }),
       ],
