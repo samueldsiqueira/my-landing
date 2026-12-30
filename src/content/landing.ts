@@ -23,7 +23,7 @@ export const path = [
   {
     job: 'senai',
     role: 'Analista de Sistemas',
-    text: 'Na saúde, requisitos, integrações e evolução de sistemas. Na educação, em 2026, Moodle, realidade virtual e simuladores em Unity.',
+    text: 'Na saúde, requisitos, integrações e evolução de sistemas. Na educação, Moodle, realidade virtual e simuladores em Unity.',
   },
 ] as const;
 

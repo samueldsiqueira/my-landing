@@ -61,6 +61,8 @@ test('o jogo só diz o que está em profile, journey e landing', () => {
   const said = JSON.stringify([stops, captions]);
   // Dito pelo Samuel: a Kenzie não entra, e da Pedra Negra só os temas que ele citou.
   expect(said).not.toMatch(/kenzie/i);
+  // O trabalho atual fica no presente: um "em 2026" solto envelhece na virada do ano.
+  expect(said).not.toMatch(/\bem 20\d\d\b/i);
   const [senai, tim, indra] = jobs;
   const card = (id: string) => stops.find((s) => s.id === id)!.card!;
   expect(card('indra').text).toBe('suporte de dez/2014 a jul/2022, para usuários no Brasil, na América Latina, nos EUA e na Europa.');

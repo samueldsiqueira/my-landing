@@ -117,7 +117,7 @@ export default async function TextPage() {
         <Work job={job('senai')} now={now} />
         <article id="educacao">
           <h3>{job('senai').company}, projetos de educação</h3>
-          <p className="t-meta">Em 2026, no mesmo emprego</p>
+          <p className="t-meta">No emprego atual</p>
           <Tasks items={stage('educacao').tasks} />
         </article>
         <article id="pedra-negra">
