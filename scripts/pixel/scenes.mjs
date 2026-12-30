@@ -1,4 +1,4 @@
-// Cenas dos serviços da landing: quatro dioramas de 104×48, 12 quadros cada. Cada um mostra o
+// Cenas da landing: quatro serviços e a startup, dioramas de 104×48 com 12 quadros cada. Cada um mostra o
 // serviço acontecendo, com os personagens do jogo. O último quadro é o resultado pronto: é nele que
 // a cena descansa entre as repetições e o que aparece com movimento reduzido.
 import { Pix } from './lib.mjs';
@@ -168,6 +168,78 @@ const agent = (f) => {
   const busy = f >= 1 && f <= 9 && (f - 1) % 3 === 1;
   if (busy) for (const [x, y] of [[-3, 3], [22, 5], [-4, 14], [23, 15], [9, -4], [10, 23]]) p.rect(cx + x, 12 + y, 2, 2, C.crystal);
   return p.blit(aiOrb(f % 2), cx, 12 + float);
+};
+
+/** Pedra Negra: o sensor lê a terra seca, a placa liga a bomba, a lavoura se recupera e o dado segue. */
+export const field = (f) => {
+  const p = stage();
+  const on = f >= 4;
+  const wet = Math.max(0, Math.min(1, (f - 4) / 5));
+  // Terra do canteiro: escurece de cima para baixo conforme a água entra
+  for (let y = 0; y < 6; y++) p.rect(33, FLOOR + y, 38, 1, wet * 6 > y ? '#4a3026' : '#b07a4a');
+  for (let x = 35; x < 70; x += 5) p.rect(x, FLOOR + 2 + (x % 2), 2, 1, wet > 0.6 ? '#35221c' : '#8f5f38');
+  // Plantas: murchas no seco, de pé e com espiga no fim
+  for (const x of [36, 43, 60, 67]) {
+    const up = wet > 0.5;
+    const top = up ? 15 : 9;
+    const c = up ? '#5fc45a' : '#a89a4a';
+    p.rect(x, FLOOR - top, 2, top, up ? '#3f9a4c' : '#86783a');
+    for (let k = 3; k < top - 2; k += 4) p.line(x, FLOOR - k, x - 4, FLOOR - k - (up ? 3 : -1), c).line(x + 1, FLOOR - k - 2, x + 5, FLOOR - k - (up ? 5 : 1), c);
+    if (up) p.rect(x, FLOOR - top - 3, 2, 4, '#ffd84a');
+  }
+  // Tanque e bomba
+  const pump = piece(26, 30, (r) => {
+    r(0, 0, 18, 13, '#5a8fe0');
+    r(0, 0, 18, 2, '#a8d0ff');
+    r(2, 4 + Math.round(wet * 4), 14, 8 - Math.round(wet * 4), '#8ffcf0');
+    r(7, 13, 4, 6, '#7d82a6');
+    r(1, 18, 16, 12, C.purple);
+    r(1, 18, 16, 2, C.purpleHi);
+    r(4, 21, 7, 7, '#251850');
+    if (on && f % 2) { r(7, 21, 1, 7, C.gold); r(4, 24, 7, 1, C.gold); } else for (const q of [0, 2, 4, 6]) { r(4 + q, 21 + q, 1, 1, C.gold); r(10 - q, 21 + q, 1, 1, C.gold); }
+    r(13, 22, 2, 2, on ? GREEN : '#ff5a6a');
+    r(17, 25, 9, 3, '#7d82a6');
+  });
+  p.blit(pump, 3, FLOOR - 31);
+  // Água: arcos que saem do cano
+  if (on && f < 10) for (let k = 0; k < 14; k++) {
+    const t = ((k * 5 + f * 3) % 14) / 14;
+    p.rect(32 + t * 36, FLOOR - 6 - Math.sin(t * Math.PI) * 17 + (k % 3), 2, 1, k % 2 ? '#8ffcf0' : '#5ab8f0');
+  }
+  // A placa com o chip, no poste, e o sensor fincado na terra
+  p.rect(51, FLOOR - 21, 3, 21, '#7d82a6').rect(51, FLOOR - 21, 1, 21, '#b8bcd8');
+  const board = piece(17, 12, (r) => {
+    r(0, 0, 17, 12, '#1f8f5a');
+    r(0, 0, 17, 1, '#6fe0a0');
+    r(4, 3, 8, 6, '#14102a');
+    r(5, 4, 3, 1, '#7d82a6');
+    for (let k = 1; k < 16; k += 2) r(k, 11, 1, 1, C.gold);
+    r(14, 3, 2, 2, f >= 2 ? (f % 2 ? '#8ffcf0' : GREEN) : '#0f5a38');
+  });
+  p.blit(board, 43, FLOOR - 34);
+  if (f > 0 && f < 4) p.rect(52, FLOOR - 2 - f * 4, 2, 3, '#ff9a3c');
+  if (f === 3) p.rect(26, FLOOR - 27, 16, 1, GREEN);
+  // Colmeia, com as abelhas em volta
+  const hive = piece(20, 22, (r) => {
+    r(1, 4, 18, 8, '#ffcf55');
+    r(1, 4, 18, 1, '#fff3b8');
+    r(1, 12, 18, 8, '#e8a83a');
+    r(1, 12, 18, 1, '#ffe08a');
+    r(0, 1, 20, 3, '#d8d0f0');
+    r(7, 16, 6, 2, '#4a2a18');
+    r(3, 20, 2, 2, '#7d4c2a');
+    r(15, 20, 2, 2, '#7d4c2a');
+  });
+  p.blit(hive, 79, FLOOR - 23);
+  for (let k = 0; k < 3; k++) {
+    const a = (f / 12) * Math.PI * 2 + k * 2.1;
+    const x = Math.round(88 + Math.cos(a) * 10);
+    const y = Math.round(FLOOR - 29 + Math.sin(a * 2 + k) * 3);
+    p.rect(x, y, 4, 2, '#ffd84a').rect(x + 1, y, 1, 2, '#b8742a').rect(x + 3, y, 1, 2, '#b8742a').rect(x + (f % 2), y - 1, 2, 1, '#ffffff');
+  }
+  // Dado enviado: ondas acima da placa
+  if (f >= 9) for (const [r, at] of [[3, 9], [6, 10]]) if (f >= at) for (let a = -0.9; a <= 0.9; a += 0.16) p.set(52 + Math.sin(a) * r, FLOOR - 34 - Math.cos(a) * r + 1, '#8ffcf0');
+  return p;
 };
 
 export const SCENES = { automacao: automation, integracao: integration, web: website, ia: agent };

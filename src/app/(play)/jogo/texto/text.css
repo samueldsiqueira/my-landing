@@ -1,0 +1,90 @@
+/* A versão em texto: uma folha de papel sobre a noite do jogo. */
+.t-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 64px) 56px;
+  background: var(--paper);
+  color: #2a1a48;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.t-page h1 {
+  color: #5426b8;
+  font: 400 clamp(44px, 9vw, 68px) / 0.95 var(--font-pixel);
+}
+.t-page h2 {
+  margin: 52px 0 12px;
+  color: #5426b8;
+  font: 400 40px/1 var(--font-pixel);
+}
+.t-page h3 {
+  margin: 30px 0 4px;
+  font: 400 28px/1.1 var(--font-pixel);
+}
+.t-page p + p {
+  margin-top: 10px;
+}
+.t-page a:not(.p-btn) {
+  color: #5426b8;
+}
+.t-page .p-channels [data-main] a {
+  color: #fff;
+}
+.t-page article ul {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-left: 20px;
+  list-style: square;
+}
+.t-page li::marker {
+  color: var(--violet);
+}
+.t-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin: 12px 0;
+  padding: 0;
+  font: 23px/1.2 var(--font-pixel);
+  list-style: none;
+}
+.t-meta {
+  color: #5d4a80;
+  font-size: 16px;
+}
+.t-page .p-badge {
+  margin: 0 0 0 10px;
+  font-weight: 400;
+}
+.t-page .p-row {
+  position: static;
+}
+.t-page .p-skills h3 {
+  margin: 18px 0 6px;
+  font-size: 23px;
+}
+.t-page :is(.p-skills, .p-projects, .p-channels),
+.t-page .p-skills ul {
+  padding: 0;
+  list-style: none;
+}
+
+@media print {
+  .t-page {
+    max-width: none;
+    padding: 0;
+    background: none;
+    font-size: 11pt;
+  }
+  .t-page nav,
+  .t-page .p-copy {
+    display: none;
+  }
+  .t-page :is(h2, h3) {
+    break-after: avoid;
+  }
+  .t-page article {
+    break-inside: avoid;
+  }
+}

@@ -3,7 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { afterPath, contactLanding, hero, path, startup } from '../../src/content/landing';
 import { education, jobs, person, skillGroups } from '../../src/content/profile';
 import { services, whatsappLink } from '../../src/content/services';
-import { htmlData } from './helpers';
 
 const visibleProjects = (page: Page) => page.locator('.l-projects li:visible');
 
@@ -24,7 +23,7 @@ test.describe('landing: conteúdo', () => {
       ...skillGroups.flatMap((group) => group.items.map((item) => item.name)),
       startup.name,
       startup.text,
-      ...startup.building,
+      ...startup.projects.flatMap((p) => [p.name, p.text]),
       afterPath,
       contactLanding.title,
       person.whatsapp.display,
@@ -59,11 +58,13 @@ test.describe('landing: conteúdo', () => {
     }
   });
 
-  test('cada serviço tem a sua cena, parada no resultado com movimento reduzido', async ({ page, request }) => {
+  test('cada serviço e a startup têm a sua cena, parada no resultado com movimento reduzido', async ({ page, request }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const scenes = page.locator('.l-diorama > span');
-    await expect(scenes).toHaveCount(services.length);
+    // Uma por serviço e a da startup.
+    await expect(scenes).toHaveCount(services.length + 1);
+    expect((await request.get('/landing/campo.png')).ok()).toBe(true);
     for (const service of services) expect((await request.get(`/landing/service-${service.id}.png`)).ok(), service.id).toBe(true);
     // Último dos 12 quadros: a folha deslocada em 11/12 da própria largura.
     for (const shift of await scenes.evaluateAll((els) =>
@@ -92,7 +93,7 @@ test.describe('landing: conteúdo', () => {
     await expect(page.locator('.l-path h3')).toHaveText(['Indra', 'TIM Brasil', 'SENAI Soluções Digitais']);
     await expect(page.locator('.l-year')).toHaveText(['2014', '2022', '2024']);
     await expect(page.locator('.l-path [data-now], .l-path li[data-now]')).toHaveCount(1);
-    await expect(page.locator('.l-path li[data-now]')).toContainText('onde trabalho hoje');
+    await expect(page.locator('.l-path li[data-now]')).toContainText('meu emprego atual');
   });
 
   test('metadados e dados estruturados falam dos serviços', async ({ request }) => {
@@ -115,14 +116,12 @@ test.describe('landing: conteúdo', () => {
 });
 
 test.describe('landing e jogo', () => {
-  test('ir para o jogo e voltar para o perfil', async ({ page, isMobile }) => {
+  test('ir para o jogo e voltar para o perfil', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Jogar minha história' }).first().click();
     await expect(page).toHaveURL(/\/jogo$/);
-    await page.waitForFunction(() => !document.documentElement.dataset.boot);
-    expect((await htmlData(page)).mode).toBe('stage');
-    if (isMobile) await page.getByRole('button', { name: /mapa/ }).click();
-    await page.getByRole('link', { name: 'Perfil profissional' }).locator('visible=true').click();
+    await page.getByRole('button', { name: 'Mapa' }).click();
+    await page.getByRole('link', { name: 'Sair do jogo' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(hero.title);
   });
 
@@ -130,7 +129,7 @@ test.describe('landing e jogo', () => {
     for (const [from, to] of [
       ['/#senai', /\/jogo#senai$/],
       ['/#tecnologias', /\/jogo#grimorio$/],
-      ['/?modo=leitura', /\/jogo\?modo=leitura$/],
+      ['/?modo=leitura', /\/jogo\/texto\?modo=leitura$/],
     ] as const) {
       await page.goto('about:blank');
       await page.goto(from);
@@ -143,7 +142,7 @@ test.describe('landing e jogo', () => {
       await page.goto('about:blank');
       await page.goto(from);
       expect(new URL(page.url()).pathname, from).toBe('/');
-      expect((await htmlData(page)).motion, from).toBe('full');
+      await expect(page.locator('html'), from).toHaveAttribute('data-motion', 'full');
     }
   });
 
@@ -243,18 +242,20 @@ const playScene = (page: Page, id: string, anchor: string, rate = 5) =>
       }
       const touches = (a: DOMRect, b: DOMRect) => b.width > 1 && b.height > 1 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
-      const paths = new Map<Element, { name: string; first: DOMRect; last: DOMRect }>();
+      const paths = new Map<Element, { name: string; first: DOMRect; last: DOMRect; at: number; speed: number; gone: number }>();
       const spoken = new Set<string>();
       let covered = 0;
       let wide = 0;
       let running = true;
       const watch = () => {
+        const now = performance.now();
         for (const el of document.querySelectorAll<SVGElement>('[data-visitor]')) {
           const box = el.getBoundingClientRect();
           const path = paths.get(el);
-          if (path) path.last = box;
-          else paths.set(el, { name: el.dataset.visitor!, first: box, last: box });
+          if (path) Object.assign(path, { speed: (box.left - path.last.left) / Math.max(1, now - path.at), last: box, at: now });
+          else paths.set(el, { name: el.dataset.visitor!, first: box, last: box, at: now, speed: 0, gone: 0 });
         }
+        for (const [el, path] of paths) if (!el.isConnected) path.gone ||= now;
         for (const el of document.querySelectorAll<SVGElement>('[data-speech]')) {
           spoken.add(el.dataset.speech!);
           const box = el.getBoundingClientRect();
@@ -268,10 +269,14 @@ const playScene = (page: Page, id: string, anchor: string, rate = 5) =>
       await over;
       running = false;
       const outside = (box: DOMRect) => box.left >= innerWidth - 1 || box.right <= 1;
-      // Acelerada, a cena anda dezenas de pixels por quadro: o último visto pode ser pouco antes da borda.
-      const byTheEdge = (box: DOMRect) => box.right >= innerWidth - 60 || box.left <= 60;
+      // Acelerada, a cena anda dezenas de pixels por quadro, e um quadro pode atrasar: vale onde ele estaria ao
+      // sumir, na velocidade em que ia. Quem some parado no meio da tela não passa.
+      const byTheEdge = ({ last, speed, at, gone }: { last: DOMRect; speed: number; at: number; gone: number }) => {
+        const ahead = speed * ((gone || performance.now()) - at);
+        return last.right + ahead >= innerWidth - 60 || last.left + ahead <= 60;
+      };
       return {
-        visitors: [...paths.values()].map(({ name, first, last }) => ({ name, cameFromSide: outside(first), leftBySide: byTheEdge(last) })),
+        visitors: [...paths.values()].map((path) => ({ name: path.name, cameFromSide: outside(path.first), leftBySide: byTheEdge(path) })),
         spoken: [...spoken],
         covered,
         wide,
@@ -357,7 +362,7 @@ test.describe('landing: visitantes em linha', () => {
     await expect(page.locator('[data-visitor]')).toHaveCount(0);
     await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
     await page.goto('/jogo');
-    expect((await htmlData(page)).motion).toBe('reduced');
+    await expect(page.locator('.p-stage')).toHaveAttribute('data-motion', 'reduced');
   });
 });
 

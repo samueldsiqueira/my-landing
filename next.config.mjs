@@ -7,10 +7,13 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
-  // O jogo morava em "/": o endereço antigo da página única continua funcionando.
+  // Endereços antigos: a página única do jogo virou a versão em texto, e a prévia virou o próprio jogo.
   async redirects() {
+    const read = [{ type: 'query', key: 'modo', value: 'leitura' }];
     return [
-      { source: '/', has: [{ type: 'query', key: 'modo', value: 'leitura' }], destination: '/jogo', permanent: false },
+      { source: '/', has: read, destination: '/jogo/texto', permanent: false },
+      { source: '/jogo', has: read, destination: '/jogo/texto', permanent: false },
+      { source: '/jogo/previa', destination: '/jogo', permanent: false },
     ];
   },
   async headers() {

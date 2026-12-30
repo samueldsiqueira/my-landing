@@ -13,10 +13,11 @@ projetos no ar, um convite para o jogo e contato.
 - **Foto:** troque `assets-src/samuel.jpg` e a máscara `assets-src/samuel-mask.png` (branco =
   pessoa) e rode `npm run photo`. O site só serve o recorte; a original fica neste repositório.
 
-Só entram fatos confirmados. Os projetos da startup são privados: a página cita o tema de cada um.
+Só entram fatos confirmados. Os projetos da startup são privados: a página diz para que
+serve cada um (`startup.projects`), sem nome interno nem detalhe de como é feito.
 
 ## Duas páginas, dois layouts
-`src/app/(site)` e `src/app/(jogo)` têm layouts raiz separados: CSS, fontes e script de boot não se
+`src/app/(site)` e `src/app/(play)` têm layouts raiz separados: CSS e fontes não se
 misturam, e ir de uma para a outra recarrega a página. O boot da landing
 (`src/lib/landing-boot.ts`) manda links antigos, como `/#senai`, para o jogo e define
 `data-motion` no `<html>`, com a mesma escolha salva do jogo.
@@ -25,7 +26,7 @@ misturam, e ir de uma para a outra recarrega a página. O boot da landing
 Cada serviço tem um diorama de 12 quadros desenhado em `scripts/pixel/scenes.mjs` e gerado por
 `npm run sprites` em `public/landing/service-<id>.png`, com o mesmo `id` de `services.ts`. O último
 quadro é o serviço pronto: é nele que a cena descansa e o que aparece com movimento reduzido. Um
-serviço novo precisa da sua cena.
+serviço novo precisa da sua cena. A da startup (`field`, em `campo.png`) segue o mesmo formato.
 
 ## O fundo: uma tela de jogo
 Da mais longe para a mais perto:
@@ -58,4 +59,5 @@ O trecho do título que o rebocador puxa é `hero.tow`, em `src/content/landing.
 Dourado só no botão do WhatsApp, que acompanha a página no cabeçalho fixo e aparece na abertura,
 depois da experiência e no contato. Ciano nos links e no emprego atual. Na experiência, a empresa manda
 e o ano situa. Bricolage Grotesque nos títulos,
-Instrument Sans no texto e a fonte pixel do jogo só no convite para jogar.
+Instrument Sans no texto e uma fonte pixel só no convite para jogar, que mostra a
+taverna do começo do jogo (`scripts/pixel/play/invite.mjs`).

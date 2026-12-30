@@ -1,8 +1,7 @@
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment } from 'react';
 import { afterPath, contactLanding, hero, path, play, startup } from '@/content/landing';
 import { education, jobs, person, skillGroups } from '@/content/profile';
 import { services, whatsappLink } from '@/content/services';
-import { skies, skyGradient } from '@/components/game/scenery';
 import { formatDuration, formatMonth } from '@/lib/dates';
 import type { ProjectsResult } from '@/lib/vercel';
 import { CopyEmailLink } from './CopyEmailLink';
@@ -104,7 +103,7 @@ function Experience({ asOf }: { asOf: string }) {
                   </>
                 ) : (
                   <>
-                    Desde <time dateTime={job.start}>{formatMonth(job.start)}</time>, onde trabalho hoje
+                    Desde <time dateTime={job.start}>{formatMonth(job.start)}</time>, meu emprego atual
                   </>
                 )}
                 <br />
@@ -151,19 +150,22 @@ function Experience({ asOf }: { asOf: string }) {
 
 function Startup() {
   return (
-    <section className="l-section l-startup" aria-labelledby="startup-titulo">
+    <section id="pedra-negra" className="l-section l-startup" aria-labelledby="startup-titulo">
       <div>
         <h2 id="startup-titulo">{startup.name}</h2>
-      </div>
-      <div>
         <p>{startup.text}</p>
-        <h3>Em desenvolvimento</h3>
-        <ul>
-          {startup.building.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
       </div>
+      <span className="l-diorama" aria-hidden="true">
+        <span style={{ backgroundImage: 'url(/landing/campo.png)' }} />
+      </span>
+      <ul>
+        {startup.projects.map(({ id, name, text }) => (
+          <li key={id}>
+            <h3>{name}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -194,18 +196,13 @@ function Projects({ result }: { result: ProjectsResult }) {
   );
 }
 
-const art = (name: string): CSSProperties => ({ backgroundImage: `url(/game/${name}.png)` });
-
-/** O convite para o jogo: um pedaço da primeira etapa, com a arte de verdade. */
+/** O convite para o jogo: a taverna do começo, com a arte de verdade. */
 function Play() {
   return (
-    <section className="l-play" aria-labelledby="jogo-titulo" style={{ backgroundImage: skyGradient(skies.inicio) }}>
+    <section className="l-play" aria-labelledby="jogo-titulo">
       <div className="l-scene" aria-hidden="true">
-        <span className="l-scene-far" style={art('far-inicio')} />
-        <span className="l-scene-ground" style={art('ground-inicio')} />
-        <span className="l-scene-house" style={art('cottage')} />
         <span className="l-scene-hero">
-          <span className="l-strip" style={art('hero')} />
+          <span className="l-strip" />
         </span>
       </div>
       <div className="l-play-box">

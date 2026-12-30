@@ -4,12 +4,12 @@ Duas páginas:
 
 - **`/`, a landing page:** serviços, experiência, projetos e contato. Escura e editorial, sobre um
   fundo de fliperama que se pode jogar e visitantes em linha vetorial que entram pelas laterais.
-- **`/jogo`, a Jornada do Mago:** a carreira contada como um jogo. O herói segue o caminho, aceita as
-  missões (cada etapa acadêmica e profissional), conclui tarefas e ganha XP e atributos.
+- **`/jogo`, a Jornada de Samuel:** a carreira contada como um jogo de plataforma em pixel art. Cada emprego é uma
+  missão curta, que sempre dá para pular. A mesma história em texto está em `/jogo/texto`.
 
 - **Stack:** Next.js 16 (App Router), React 19, Tailwind CSS 4, TypeScript.
-- **Jogo:** CSS (sprites em passos, transições, contadores) sobre atributos do `<html>`; React só
-  para os comandos. Arte em pixel desenhada em código (`npm run sprites`).
+- **Jogo:** canvas 2D sem biblioteca; React só para placar, falas e botões. Arte em pixel desenhada em código
+  (`npm run sprites`).
 - **Como funciona e como editar:** [`docs/LANDING.md`](docs/LANDING.md) e [`docs/GAME.md`](docs/GAME.md).
 
 ## Rodando
@@ -21,12 +21,13 @@ npm run dev
 ```
 
 Scripts: `npm run build`, `npm start`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`,
-`npm run sprites` (regenera toda a pixel art em `public/game`), `npm run photo` (recorta e colore a
+`npm run sprites` (regenera toda a pixel art em `public/play` e
+`public/landing`), `npm run photo` (recorta e colore a
 foto da landing).
 
 ## Projetos da Vercel
 
-A landing (seis por página) e a etapa "Missões secundárias" do jogo listam os projetos da sua conta na Vercel, buscados **no servidor** e
+A landing (seis por página) e o mural do acampamento, no fim do jogo, listam os projetos da sua conta na Vercel, buscados **no servidor** e
 atualizados a cada hora (ISR). O token nunca vai para o navegador.
 
 1. Crie um token em <https://vercel.com/account/tokens> com leitura de projetos e deployments.
@@ -41,12 +42,11 @@ Sem token, o mural mostra um convite para os repositórios no GitHub. Para testa
 
 Cargos, experiências, tecnologias e contatos ficam em `src/content/profile.ts` e valem para as duas
 páginas. Os serviços ficam em `src/content/services.ts`, os outros textos da landing em
-`src/content/landing.ts` e a jornada (missões, tarefas, XP e atributos) em `src/content/journey.ts`. A duração de cada emprego é calculada
+`src/content/landing.ts` e os lugares e tarefas da jornada em `src/content/journey.ts`. A duração de cada emprego é calculada
 automaticamente a partir das datas.
 
-## Modos de visualização do jogo
+## O jogo de outros jeitos
 
-- **Jogo** (padrão com JavaScript): uma etapa por vez; ← → , roda, deslizar ou os botões.
-- **Página única:** `/jogo?modo=leitura`, ou o link "Ver em uma página". Também é o que buscadores,
-  leitores sem JavaScript e a impressão recebem.
-- **Movimento reduzido:** segue `prefers-reduced-motion` e pode ser ligado no botão da interface.
+- **Em texto:** `/jogo/texto`. Funciona sem JavaScript e imprime bem.
+- **Direto num lugar:** `/jogo#indra`, `/jogo#tim`, `/jogo#senai`...
+- **Movimento reduzido:** segue `prefers-reduced-motion` ou o botão "Pausar animações" da landing.
