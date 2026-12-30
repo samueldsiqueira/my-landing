@@ -1,18 +1,18 @@
-// Campo da Pedra Negra, fim de tarde: a rocha preta, lavoura e três coisas da startup que se mexem.
+// Campo da Pedra Negra, fim de tarde: a rocha preta, lavoura e os projetos da startup, que se mexem de perto.
 import { Pix, mix, rng } from '../../lib.mjs';
 import { textWidth } from '../font.mjs';
 import { MAIN_H, MID_H, NEAR_H, ROOFS, TOP, WALLS, WOOD, fence, fog, ground, house, nearRow, pick, sign, signpost } from '../kit.mjs';
 import { LEAF, TIMES, bush, dither, noise, tree } from '../nature.mjs';
 
-/** Estação do tempo, irrigação e composteira: onde fica cada uma. */
-const SPOTS = { placa: 150, estacao: 356, irrigacao: 588, composteira: 822 };
+/** Onde fica cada projeto. Os nomes são os de `startup.projects`, em src/content/landing.ts. */
+const SPOTS = { placa: 150, estacao: 356, irrigacao: 600, colmeia: 868, pragas: 1084, composteira: 1282 };
 
 export const map = {
-  id: 'pedra-negra', w: 980, arena: null, spot: [150, 0], entry: 70, ledges: [],
-  coins: [[230, 24, 4, 66, 14], [456, 24, 4, 66, 14], [702, 24, 4, 66, 14]],
-  sky: [[110, 'gold'], [700, 'gold']],
+  id: 'pedra-negra', w: 1440, arena: null, spot: [150, 0], entry: 70, ledges: [],
+  coins: [[230, 24, 4, 66, 14], [456, 24, 4, 66, 14], [720, 24, 4, 66, 14], [946, 24, 4, 66, 14], [1160, 24, 4, 66, 14]],
+  sky: [[110, 'gold'], [1160, 'gold']],
   midTimes: ['gold', 'sunset'],
-  sprites: ['vane', 'sprinkler', 'compost'],
+  sprites: ['vane', 'sprinkler', 'compost', 'esp', 'pump', 'hive', 'trap'],
   marks: { spots: SPOTS },
 };
 
@@ -73,11 +73,15 @@ export const main = (shift) => {
   tree(p, 30, TOP + 2, 28, LEAF.gold, 61);
   rock(p, 176, 210, 118);
   tree(p, 300, TOP + 2, 24, LEAF.gold, 63);
-  tree(p, 742, TOP + 2, 34, LEAF.gold, 65);
-  tree(p, 926, TOP + 2, 28, LEAF.sunset, 67);
-  for (const x of [84, 262, 906]) bush(p, x, TOP + 3, 40, LEAF.gold, x);
+  tree(p, 768, TOP + 2, 34, LEAF.gold, 65);
+  tree(p, 966, TOP + 2, 26, LEAF.gold, 69);
+  tree(p, 1204, TOP + 2, 30, LEAF.gold, 71);
+  tree(p, 1396, TOP + 2, 28, LEAF.sunset, 67);
+  for (const x of [84, 262, 812, 926, 1374]) bush(p, x, TOP + 3, 40, LEAF.gold, x);
   crops(p, 404, 552, r);
-  crops(p, 628, 712, r);
+  crops(p, 640, 724, r);
+  // Canteiro de verduras, entre as armadilhas de pragas
+  for (let x = 1006; x < 1160; x += 14) p.ellipse(x, TOP - 3, 7, 5, '#3d8a4c').ellipse(x - 1, TOP - 4, 5, 3.4, '#7ac46c').ellipse(x, TOP - 4, 2.4, 1.8, '#d8f0a8');
   // Placa da startup, larga, presa na rocha
   const t = 'PEDRA NEGRA';
   const x = SPOTS.placa - Math.round((textWidth(t) + 10) / 2);
@@ -87,11 +91,11 @@ export const main = (shift) => {
   p.rect(566, TOP - 30, 4, 30, '#5a7fb0').rect(566, TOP - 30, 1, 30, '#a8d0f4').rect(552, TOP - 50, 32, 22, '#7fa8d8').rect(552, TOP - 50, 32, 2, '#d6ecff').rect(577, TOP - 48, 7, 20, '#5a7fb0').rect(551, TOP - 50, 1, 22, '#241636').rect(584, TOP - 50, 1, 22, '#241636').rect(552, TOP - 28, 32, 1, '#241636').rect(552, TOP - 51, 32, 1, '#241636');
   for (let q = 552; q < 584; q += 1) p.set(q, TOP - 40 + Math.round(Math.sin(q * 0.5)), '#d6ecff');
   fence(p, 330, TOP, 2);
-  fence(p, 772, TOP, 3);
-  fence(p, 856, TOP, 3);
-  signpost(p, 898, 'CONTATO');
-  ground(p, { stops: [[880, 'gold'], [980, 'sunset']], shift, r });
+  fence(p, 1230, TOP, 2);
+  fence(p, 1310, TOP, 3);
+  signpost(p, 1356, 'CONTATO');
+  ground(p, { stops: [[1340, 'gold'], [1440, 'sunset']], shift, r });
   // Terra arada sob a lavoura
-  for (const [a, b] of [[398, 556], [622, 718]]) for (let q = a; q < b; q++) for (let j = 0; j < 7; j++) p.set(q, TOP + j, j === 0 ? '#c08a50' : mix('#8a5c38', '#64402e', dither(q, j) < j / 8 ? 1 : 0));
+  for (const [a, b] of [[398, 556], [634, 730], [1000, 1166]]) for (let q = a; q < b; q++) for (let j = 0; j < 7; j++) p.set(q, TOP + j, j === 0 ? '#c08a50' : mix('#8a5c38', '#64402e', dither(q, j) < j / 8 ? 1 : 0));
   return p;
 };

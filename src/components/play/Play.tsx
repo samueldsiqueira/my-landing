@@ -119,8 +119,12 @@ export function Play({ name, stops, captions, anchors, facts, panels }: Props) {
         raf = requestAnimationFrame(loop);
       })
       .catch(() => !gone && setFailed(true));
+    const onHide = () => audio.hide(document.hidden);
+    document.addEventListener('visibilitychange', onHide);
     return () => {
       gone = true;
+      document.removeEventListener('visibilitychange', onHide);
+      audio.close();
       cancelAnimationFrame(raf);
       undo.forEach((fn) => fn());
     };
@@ -141,6 +145,10 @@ export function Play({ name, stops, captions, anchors, facts, panels }: Props) {
       // Sem armazenamento: recarregar volta à parada, mas sem o placar.
     }
   }, [place, open, at, solved, xp]);
+
+  useEffect(() => {
+    if (place) sound.current?.scene(place, card || map);
+  }, [place, card, map]);
 
   // A fala final espera a comemoração: ninguém fecha sem querer apertando os botões da luta.
   useEffect(() => {

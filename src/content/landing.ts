@@ -13,12 +13,12 @@ export const path = [
   {
     job: 'indra',
     role: 'Suporte técnico e, a partir de dez/2017, suporte nível 2',
-    text: 'Mais de 20 requisições por dia, de usuários no Brasil, na América Latina, nos EUA e na Europa.',
+    text: 'Suporte especializado em softwares Microsoft: mais de 20 requisições por dia, de usuários no Brasil, na América Latina, nos EUA e na Europa. Também criei novos padrões e processos de atendimento.',
   },
   {
     job: 'tim',
     role: 'Estágio em desenvolvimento de software',
-    text: 'Automações para a engenharia de telecomunicações com Python e JavaScript.',
+    text: 'Automações para a engenharia de telecomunicações com Python e JavaScript, incluindo web scraping.',
   },
   {
     job: 'senai',
@@ -32,15 +32,19 @@ export const afterPath = 'Precisa de alguém com essa experiência?';
 
 /**
  * Startup do Samuel: não é emprego nem cliente, por isso fica fora de `jobs`. Os projetos são
- * privados: aqui entra só o tema de cada um, sem nome de código nem detalhe técnico.
+ * privados: aqui entra só para que serve cada um, com o que o Samuel contou, sem nome de código nem
+ * detalhe de como é feito.
  */
 export const startup = {
   name: 'Pedra Negra Agrosystems',
-  text: 'Startup que fundei com dois sócios. Criamos tecnologia para o campo.',
-  building: [
-    'Estação meteorológica para o campo',
-    'Monitoramento de água e irrigação',
-    'Aplicativo para grupos que cuidam juntos de composteiras',
+  text: 'Startup que fundei com dois sócios. Fazemos automação para o campo com ESP32 e diversos sensores: ele controla os equipamentos e envia os dados.',
+  projects: [
+    { id: 'irrigacao', name: 'Irrigação', text: 'A bomba é ligada automaticamente para irrigar a plantação.' },
+    { id: 'colmeia', name: 'Colmeias', text: 'Medição da temperatura e da produtividade da colmeia.' },
+    { id: 'pragas', name: 'Controle de pragas', text: 'Melhorias nos processos de controle de pragas.' },
+    { id: 'composteira', name: 'Composteira', text: 'Medição da umidade da composteira.' },
+    { id: 'comunidade', name: 'Composteira comunitária', text: 'Site para grupos que cuidam juntos de uma composteira.' },
+    { id: 'estacao', name: 'Clima', text: 'Estação meteorológica no sítio Pedra Negra.' },
   ],
 } as const;
 

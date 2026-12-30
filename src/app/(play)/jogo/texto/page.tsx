@@ -48,25 +48,13 @@ function Work({ job: j, now }: { job: Job; now: string }) {
     <article id={j.id}>
       <h3>{j.company}</h3>
       <p className="t-meta">
-        {j.title}
+        {j.roles ? j.roles.map((r, i) => `${i ? ' e, a partir de ' + formatMonth(r.start) + ', ' : ''}${r.title}`).join('') : j.title}
         {j.end === null && <strong className="p-badge">Emprego atual</strong>}
         <br />
         <Period start={j.start} end={j.end} now={now} />
         <br />
         {j.type}, {j.location.toLowerCase()}
       </p>
-      {j.roles && (
-        <p>
-          Funções:{' '}
-          {j.roles.map((r, i) => (
-            <span key={r.title}>
-              {i > 0 && '; '}
-              {r.title}, desde {formatMonth(r.start)}
-            </span>
-          ))}
-          .
-        </p>
-      )}
       {j.description.map((p) => (
         <p key={p}>{p}</p>
       ))}
@@ -135,7 +123,7 @@ export default async function TextPage() {
         <article id="pedra-negra">
           <h3>{startup.name}</h3>
           <p>{startup.text}</p>
-          <Tasks items={[...startup.building]} />
+          <Tasks items={startup.projects.map((p) => `${p.name}: ${p.text}`)} />
         </article>
       </section>
 

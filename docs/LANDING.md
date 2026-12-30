@@ -13,7 +13,8 @@ projetos no ar, um convite para o jogo e contato.
 - **Foto:** troque `assets-src/samuel.jpg` e a máscara `assets-src/samuel-mask.png` (branco =
   pessoa) e rode `npm run photo`. O site só serve o recorte; a original fica neste repositório.
 
-Só entram fatos confirmados. Os projetos da startup são privados: a página cita o tema de cada um.
+Só entram fatos confirmados. Os projetos da startup são privados: a página diz para que
+serve cada um (`startup.projects`), sem nome interno nem detalhe de como é feito.
 
 ## Duas páginas, dois layouts
 `src/app/(site)` e `src/app/(play)` têm layouts raiz separados: CSS e fontes não se
@@ -25,7 +26,7 @@ misturam, e ir de uma para a outra recarrega a página. O boot da landing
 Cada serviço tem um diorama de 12 quadros desenhado em `scripts/pixel/scenes.mjs` e gerado por
 `npm run sprites` em `public/landing/service-<id>.png`, com o mesmo `id` de `services.ts`. O último
 quadro é o serviço pronto: é nele que a cena descansa e o que aparece com movimento reduzido. Um
-serviço novo precisa da sua cena.
+serviço novo precisa da sua cena. A da startup (`field`, em `campo.png`) segue o mesmo formato.
 
 ## O fundo: uma tela de jogo
 Da mais longe para a mais perto:

@@ -606,35 +606,58 @@ html[data-motion='full'] .l-diorama[data-loop] > span {
   border-block: 1px solid var(--line);
 }
 
-.l-startup > div:first-child {
-  display: flex;
-  flex-direction: column;
-}
-
 .l-startup h2 {
   font-size: clamp(2rem, 4vw, 3.5rem);
 }
 
-.l-startup p {
-  max-width: 30rem;
+.l-startup > div p {
+  max-width: 32rem;
+  margin-top: 16px;
   font-size: 1.1875rem;
 }
 
-.l-startup h3 {
-  margin-top: 28px;
-  font-size: 1.0625rem;
-  color: var(--mist);
+.l-startup .l-diorama {
+  width: 100%;
+}
+
+.l-startup ul {
+  display: grid;
+  gap: 0 48px;
 }
 
 .l-startup li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.l-startup h3 {
+  font-size: 1.1875rem;
+}
+
+.l-startup li p {
+  color: var(--mist);
+}
+
+@media (min-width: 620px) {
+  .l-startup ul {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (min-width: 900px) {
   .l-startup {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 48px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 36px 48px;
+  }
+
+  .l-startup .l-diorama {
+    justify-self: end;
+  }
+
+  .l-startup ul {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

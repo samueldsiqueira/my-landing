@@ -23,7 +23,7 @@ test.describe('landing: conteúdo', () => {
       ...skillGroups.flatMap((group) => group.items.map((item) => item.name)),
       startup.name,
       startup.text,
-      ...startup.building,
+      ...startup.projects.flatMap((p) => [p.name, p.text]),
       afterPath,
       contactLanding.title,
       person.whatsapp.display,
@@ -58,11 +58,13 @@ test.describe('landing: conteúdo', () => {
     }
   });
 
-  test('cada serviço tem a sua cena, parada no resultado com movimento reduzido', async ({ page, request }) => {
+  test('cada serviço e a startup têm a sua cena, parada no resultado com movimento reduzido', async ({ page, request }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const scenes = page.locator('.l-diorama > span');
-    await expect(scenes).toHaveCount(services.length);
+    // Uma por serviço e a da startup.
+    await expect(scenes).toHaveCount(services.length + 1);
+    expect((await request.get('/landing/campo.png')).ok()).toBe(true);
     for (const service of services) expect((await request.get(`/landing/service-${service.id}.png`)).ok(), service.id).toBe(true);
     // Último dos 12 quadros: a folha deslocada em 11/12 da própria largura.
     for (const shift of await scenes.evaluateAll((els) =>
@@ -91,7 +93,7 @@ test.describe('landing: conteúdo', () => {
     await expect(page.locator('.l-path h3')).toHaveText(['Indra', 'TIM Brasil', 'SENAI Soluções Digitais']);
     await expect(page.locator('.l-year')).toHaveText(['2014', '2022', '2024']);
     await expect(page.locator('.l-path [data-now], .l-path li[data-now]')).toHaveCount(1);
-    await expect(page.locator('.l-path li[data-now]')).toContainText('onde trabalho hoje');
+    await expect(page.locator('.l-path li[data-now]')).toContainText('meu emprego atual');
   });
 
   test('metadados e dados estruturados falam dos serviços', async ({ request }) => {

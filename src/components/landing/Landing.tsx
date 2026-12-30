@@ -103,7 +103,7 @@ function Experience({ asOf }: { asOf: string }) {
                   </>
                 ) : (
                   <>
-                    Desde <time dateTime={job.start}>{formatMonth(job.start)}</time>, onde trabalho hoje
+                    Desde <time dateTime={job.start}>{formatMonth(job.start)}</time>, meu emprego atual
                   </>
                 )}
                 <br />
@@ -150,19 +150,22 @@ function Experience({ asOf }: { asOf: string }) {
 
 function Startup() {
   return (
-    <section className="l-section l-startup" aria-labelledby="startup-titulo">
+    <section id="pedra-negra" className="l-section l-startup" aria-labelledby="startup-titulo">
       <div>
         <h2 id="startup-titulo">{startup.name}</h2>
-      </div>
-      <div>
         <p>{startup.text}</p>
-        <h3>Em desenvolvimento</h3>
-        <ul>
-          {startup.building.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
       </div>
+      <span className="l-diorama" aria-hidden="true">
+        <span style={{ backgroundImage: 'url(/landing/campo.png)' }} />
+      </span>
+      <ul>
+        {startup.projects.map(({ id, name, text }) => (
+          <li key={id}>
+            <h3>{name}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

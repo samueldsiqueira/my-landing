@@ -35,7 +35,8 @@ a universidade. O céu, as montanhas e as nuvens mudam de cor conforme a pessoa 
 
 ## O jogo inteiro
 Decisões do Samuel depois da prova: dificuldade igual à da Indra, e a Pedra Negra como parada sem missão, só com o
-nome e os três temas que já estão na landing.
+nome e os projetos que estão na landing. Depois ele detalhou os projetos: irrigação com bomba automática, colmeias,
+pragas, composteira, o site da composteira comunitária e o ESP32 com sensores.
 
 | Lugar e hora | O que a pessoa faz | De onde vem |
 |---|---|---|
@@ -45,7 +46,7 @@ nome e os três temas que já estão na landing.
 | Torres de Transmissão, noite | faz 3 formulários à mão e o robô aprende | TIM |
 | Santuário da Saúde, manhã | liga cada cristal ao par, até o coração bater | SENAI, integração na saúde |
 | Laboratório Virtual, dia | voa por 8 argolas num simulador | SENAI, 2026, educação |
-| Campo da Pedra Negra, fim de tarde | só passa; as três coisas se mexem | a startup |
+| Campo da Pedra Negra, fim de tarde | só passa; cada projeto se mexe e mostra a legenda | a startup: ESP32 e sensores |
 | Acampamento, pôr do sol | abre grimório, mural ou fogueira | tecnologias, projetos e contato |
 
 - **Mapa** com as oito paradas. Saltar é sempre por portal: o mago conjura, entra e sai no destino.

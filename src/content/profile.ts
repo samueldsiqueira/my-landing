@@ -1,11 +1,12 @@
 import type { IconType } from 'react-icons';
 import { DiMsqlServer } from 'react-icons/di';
 import { FaMasksTheater } from 'react-icons/fa6';
-import { TbGhost2, TbRocket } from 'react-icons/tb';
+import { TbGhost2, TbRocket, TbTemperature } from 'react-icons/tb';
 import {
   SiClaude,
   SiCss,
   SiDocker,
+  SiEspressif,
   SiFastapi,
   SiGit,
   SiGooglegemini,
@@ -123,6 +124,14 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
   {
+    id: 'hardware',
+    label: 'Hardware e sensores',
+    items: [
+      { name: 'ESP32', icon: SiEspressif },
+      { name: 'Sensores', icon: TbTemperature },
+    ],
+  },
+  {
     id: 'educacao',
     label: 'Educação e realidade virtual',
     items: [
@@ -214,7 +223,7 @@ export const jobs: Job[] = [
     ],
     description: [
       'Execução de suporte especializado em softwares Microsoft (ligados ao desenvolvimento, bibliotecas e extensões) para uma multinacional com mais de 50 mil funcionários.',
-      'Atendimento personalizado para usuários lotados no Brasil, América Latina, USA e Europa.',
+      'Atendimento personalizado para usuários lotados no Brasil, América Latina, EUA e Europa.',
       'Acompanhamento e análise de mais de 20 requisições por dia, avaliando desvios com base no conceito de melhoria contínua (Gestão da Qualidade).',
       'Desenvolvimento de novos padrões e processos para otimização do atendimento.',
     ],

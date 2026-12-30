@@ -350,6 +350,10 @@ body {
   margin: 14px 0 6px;
   font: 400 22px/1.1 var(--font-pixel);
 }
+.p-panel p + p {
+  margin-top: 10px;
+}
+
 .p-panel ul {
   padding: 0;
   list-style: none;

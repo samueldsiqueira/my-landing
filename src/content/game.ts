@@ -65,12 +65,14 @@ export const stops: Stop[] = [
   { id: 'contato', place: place('contato'), what: 'Tecnologias, projetos e contato', next: '' },
 ];
 
+const farm = (id: (typeof startup.projects)[number]['id']) => startup.projects.find((p) => p.id === id)!;
+
 /** Legenda do que está diante do mago nos lugares sem missão. */
 export const captions: Record<string, { title: string; text: string }> = {
   placa: { title: startup.name, text: startup.text },
-  estacao: { title: 'Clima', text: startup.building[0] },
-  irrigacao: { title: 'Água', text: startup.building[1] },
-  composteira: { title: 'Compostagem', text: startup.building[2] },
+  ...Object.fromEntries(startup.projects.map(({ id, name, text }) => [id, { title: name, text }])),
+  // A composteira do cenário conta os dois projetos: o sensor e o site.
+  composteira: { title: farm('composteira').name, text: `${farm('composteira').text} ${farm('comunidade').text}` },
   grimorio: { title: 'Grimório', text: 'As tecnologias que eu uso' },
   projetos: { title: 'Mural', text: 'Projetos que estão no ar' },
   contato: { title: 'Fogueira', text: 'Senta aí, vamos conversar' },

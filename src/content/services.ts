@@ -21,7 +21,7 @@ export const services: Service[] = [
     name: 'Automação de processos',
     result:
       'Tarefas que alguém repete todo dia, como copiar dados entre telas, baixar relatórios e preencher formulários, passam a rodar sozinhas.',
-    proof: 'Já fiz: na TIM, automatizei processos legados da engenharia de telecomunicações.',
+    proof: 'Já fiz: na TIM, automatizei processos legados da engenharia de telecomunicações, com coleta automática de dados na web (web scraping).',
     tools: ['Python', 'JavaScript', 'Playwright', 'Puppeteer', 'Selenium'],
     ask: 'Falar sobre automação',
     message: 'Olá, Samuel! Vi o seu site e quero automatizar um processo.',
@@ -39,7 +39,7 @@ export const services: Service[] = [
     id: 'web',
     name: 'Sites e sistemas web',
     result: 'Do levantamento de requisitos ao sistema no ar.',
-    proof: 'Veja: este site e o jogo que vive nele.',
+    proof: 'Veja: este site, o jogo que vive nele e os projetos no ar, mais abaixo.',
     tools: ['TypeScript', 'React', 'Next.js', 'Node.js'],
     ask: 'Falar sobre um site ou sistema',
     message: 'Olá, Samuel! Vi o seu site e quero criar um site ou sistema.',

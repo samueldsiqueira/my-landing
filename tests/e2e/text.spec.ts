@@ -21,7 +21,7 @@ test.describe('versão em texto', () => {
       ...skillGroups.flatMap((g) => [g.label, ...g.items.map((s) => s.name)]),
       ...jobs.flatMap((j) => [j.company, j.title, ...j.description]),
       ...education.flatMap((e) => [e.institution, e.course]),
-      startup.name, startup.text, ...startup.building,
+      startup.name, startup.text, ...startup.projects.map((p) => `${p.name}: ${p.text}`),
       ...stops.filter((s) => ['origem', 'faculdade', 'educacao'].includes(s.id)).flatMap((s) => s.card!.tasks),
     ];
     for (const value of all) expect(text, value).toContain(value);
@@ -59,7 +59,7 @@ test.describe('versão em texto', () => {
 
 test('o jogo só diz o que está em profile, journey e landing', () => {
   const said = JSON.stringify([stops, captions]);
-  // Dito pelo Samuel: a Kenzie não entra, e da Pedra Negra só o básico.
+  // Dito pelo Samuel: a Kenzie não entra, e da Pedra Negra só os temas que ele citou.
   expect(said).not.toMatch(/kenzie/i);
   const [senai, tim, indra] = jobs;
   const card = (id: string) => stops.find((s) => s.id === id)!.card!;

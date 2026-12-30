@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Pix, sheet } from './lib.mjs';
 import { writeDither } from './dither.mjs';
-import { SCENES, SCENE_FRAMES } from './scenes.mjs';
+import { SCENES, SCENE_FRAMES, field } from './scenes.mjs';
 import { NEBULAS } from './nebula.mjs';
 import { buildPlay } from './play/build.mjs';
 import { bust, face } from './play/hero.mjs';
@@ -23,9 +23,10 @@ const tile = (size, scale) => {
 tile(32, 1).save(join(root, 'src/app/icon.png'));
 tile(180, 5).save(join(root, 'src/app/apple-icon.png'));
 
-// Landing: cenas dos serviços (uma folha por serviço), fundo, o mago do retrato e o convite para o jogo.
+// Landing: cenas dos serviços (uma folha por serviço) e da startup, fundo, o mago do retrato e o convite para o jogo.
 for (const [id, draw] of Object.entries(SCENES)) landing(`service-${id}`, sheet(Array.from({ length: SCENE_FRAMES }, (_, f) => draw(f))));
 for (const [name, draw] of Object.entries(NEBULAS)) landing(name, draw());
+landing('campo', sheet(Array.from({ length: SCENE_FRAMES }, (_, f) => field(f))));
 landing('mago', bust());
 landing('jogo', invite());
 

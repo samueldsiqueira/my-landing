@@ -122,7 +122,7 @@ const drone: Scene = {
     const y = box.y - fly.h * 0.62;
     const middle = stage.w * (stage.w < 760 ? 0.5 : 0.36) - fly.w / 2;
     await fly.to({ x: stage.w - fly.w * 1.6, y, turn: -7 }, 1300);
-    const drop = (box.h * 0.8) / (fly.h / 52);
+    const drop = Math.min(box.h * 0.8, 360) / (fly.h / 52);
     const rain = fly.add('rain', [44, 53, 62, 71, 80].map((x, i) => `M${x} ${50 + (i % 2) * 5}L${x + (x - 62) * 0.5} ${50 + drop}`).join(''));
     rain.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -13 }], { duration: 260, iterations: Infinity });
     await fly.to({ x: middle, y, turn: -4 }, 1900, 'linear');

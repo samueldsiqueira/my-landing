@@ -181,6 +181,60 @@ const compost = (f) => {
   return p.outline(LINE);
 };
 
+/** Placa ESP32 no poste: apagada, acesa e enviando dados ×2 (26×44). */
+const esp = (f) => {
+  const p = new Pix(26, 44);
+  p.rect(12, 24, 3, 20, '#8a96b8').rect(12, 24, 1, 20, '#d8e2f8').rect(9, 41, 9, 3, '#5a688c');
+  p.rect(4, 13, 18, 13, '#1f8f5a').rect(4, 13, 18, 1, '#7ff0b0').rect(4, 25, 18, 1, '#136a40').rect(8, 16, 9, 6, '#1a1430').rect(9, 17, 4, 1, '#8a96b8');
+  for (let x = 5; x < 21; x += 2) p.set(x, 24, '#ffcf55');
+  p.rect(19, 15, 2, 2, f ? '#d6fffa' : '#0f5a38');
+  p.outline(LINE);
+  for (const r of f === 2 ? [4] : f === 3 ? [4, 8] : []) for (let a = -0.85; a <= 0.85; a += 0.1) p.set(13 + Math.sin(a) * r, 13 - Math.cos(a) * r, '#5ff2e2');
+  return p;
+};
+
+/** Bomba da irrigação: parada e girando ×2 (34×28). */
+const pump = (f) => {
+  const p = new Pix(34, 28);
+  p.rect(1, 18, 32, 4, '#7fa8d8').rect(1, 18, 32, 1, '#d6ecff').rect(6, 6, 18, 18, '#3f5a8c').rect(6, 6, 18, 2, '#8fb8f0').rect(24, 9, 6, 10, '#e2503c').rect(24, 9, 6, 2, '#ff9a7c').rect(5, 24, 21, 3, '#33304e');
+  p.ellipse(15, 15, 6.4, 6.4, '#1a2448');
+  const a = f ? (f - 1) * 0.6 : 0.3;
+  for (let k = 0; k < 4; k++) p.line(15, 15, 15 + Math.cos(a + (k * Math.PI) / 2) * 5, 15 + Math.sin(a + (k * Math.PI) / 2) * 5, '#ffcf55');
+  p.rect(26, 13, 2, 2, f ? '#8ffcb0' : '#5a1c34');
+  return p.outline(LINE);
+};
+
+/** Colmeia de caixas com abelhas (4 quadros, 48×56). */
+const hive = (f) => {
+  const p = new Pix(48, 56);
+  p.rect(12, 50, 4, 6, '#7d4c2a').rect(32, 50, 4, 6, '#5f3820');
+  for (const [y, c, hi, lo] of [[22, '#ffcf55', '#fff3b8', '#d8952e'], [36, '#f0b440', '#ffe08a', '#c07c24']]) {
+    p.rect(8, y, 32, 14, c).rect(8, y, 32, 2, hi).rect(34, y, 6, 14, lo).rect(8, y + 13, 32, 1, lo).rect(19, y + 5, 10, 2, lo);
+  }
+  p.rect(5, 17, 38, 5, '#c8d4e8').rect(5, 17, 38, 1, '#ffffff').rect(36, 18, 7, 4, '#8a96b8').rect(16, 45, 14, 3, '#3a2018');
+  p.outline(LINE);
+  for (let k = 0; k < 5; k++) {
+    const a = (f / 4) * Math.PI * 2 + k * 1.9;
+    const x = Math.round(23 + Math.cos(a * (k % 2 ? 1 : -1) + k) * (13 + k * 2));
+    const y = Math.round((k < 3 ? 9 : 42) + Math.sin(a + k * 2) * 5);
+    p.rect(x, y, 3, 2, '#ffd84a').rect(x + 1, y, 1, 2, '#241636').rect(x + ((f + k) % 2), y - 1, 2, 1, '#ffffff');
+  }
+  return p;
+};
+
+/** Armadilha de pragas entre as folhas: um cartão amarelo no arame, com insetos em volta (4 quadros, 44×48). */
+const trap = (f) => {
+  const p = new Pix(44, 48);
+  p.rect(21, 8, 2, 40, '#8a5a34').rect(21, 8, 1, 40, '#c08a50').rect(12, 8, 20, 2, '#8a5a34');
+  const s = [0, 1, 0, -1][f];
+  p.rect(14 + s, 13, 16, 19, '#ffe14a').rect(14 + s, 13, 16, 2, '#fff8b0').rect(27 + s, 15, 3, 17, '#e0b428').line(22, 10, 22 + s, 13, '#c8d4e8');
+  for (const [x, y] of [[17, 18], [23, 21], [18, 26], [25, 28]]) p.rect(x + s, y, 2, 2, '#4a3020').set(x + s - 1, y, '#8a769c').set(x + s + 2, y, '#8a769c');
+  for (const [x, w] of [[9, 9], [22, 11], [35, 8]]) p.ellipse(x, 44, w, 6, '#4f9c50').ellipse(x - 2, 42, w * 0.6, 4, '#8fd07a').ellipse(x + 1, 44, w * 0.3, 2.4, '#d8f0a8');
+  p.outline(LINE);
+  for (const [x, y] of [[[5, 16], [7, 13], [9, 16], [7, 19]][f], [[37, 24], [35, 21], [38, 18], [40, 21]][f]]) p.rect(x, y, 3, 2, '#c03a52').rect(x + (f % 2), y - 1, 2, 1, '#ffd0d8');
+  return p;
+};
+
 /** Grimório aberto, com páginas que brilham (4 quadros, 44×40). */
 const book = (f) => {
   const p = new Pix(44, 40);
@@ -229,6 +283,10 @@ export const PROPS = {
   vane: frames(4, vane),
   sprinkler: frames(3, sprinkler),
   compost: frames(4, compost),
+  esp: frames(4, esp),
+  pump: frames(3, pump),
+  hive: frames(4, hive),
+  trap: frames(4, trap),
   book: frames(4, book),
   fire: frames(6, fire),
 };

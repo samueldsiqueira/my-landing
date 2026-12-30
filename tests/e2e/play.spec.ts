@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { anchors, captions, stops } from '../../src/content/game';
 import { person } from '../../src/content/profile';
 import art from '../../src/play/art.json';
+import { SONGS, chordAt, pitch, triad } from '../../src/play/music';
 
 // O jogo (/jogo). Com ?qa=1 a página expõe o estado e as ações em __play; play-bot.js joga só com elas.
 declare global {
@@ -106,7 +107,7 @@ test.describe('jogo: caminho e mapa', () => {
     await page.addScriptTag({ path: bot });
     await expect(card(page)).toContainText('Próxima missão: a sua', { timeout: 25_000 });
     const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
-    for (const id of ['placa', 'estacao', 'irrigacao', 'composteira', 'grimorio', 'projetos']) expect(seen, id).toContain(captions[id].title + captions[id].text);
+    for (const id of ['placa', 'estacao', 'irrigacao', 'colmeia', 'pragas', 'composteira', 'grimorio', 'projetos']) expect(seen, id).toContain(captions[id].title + captions[id].text);
     await expect(card(page).getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', person.whatsapp.href);
     await page.evaluate(() => window.__bot!.stop());
     await button(page, 'Jogar de novo').click();
@@ -134,6 +135,54 @@ test.describe('jogo: caminho e mapa', () => {
     expect((await state(page)).x).toBe(x);
     await page.keyboard.press('Escape');
     await expect(card(page)).toHaveCount(0);
+  });
+
+  test('a trilha só toca com o som ligado, muda com o lugar e fica abafada no mapa', async ({ page, isMobile }) => {
+    const errors = collect(page);
+    const music = () =>
+      page.evaluate(() => {
+        const { on, music: m } = window.__play!.game.sound;
+        return { on, song: m?.song ?? null };
+      });
+    // No celular o botão de som fica no mapa; no computador, no topo.
+    const toggle = async () => {
+      if (!isMobile) return button(page, 'Som').click();
+      await button(page, 'Mapa').click();
+      await button(page, /Som (des)?ligado/).click();
+      await button(page, 'Voltar ao jogo').click();
+    };
+    const cutoff = () => page.evaluate(() => window.__play!.game.sound.music!.cutoff);
+    await open(page);
+    expect(await music()).toEqual({ on: false, song: null });
+    await toggle();
+    await expect.poll(music).toEqual({ on: true, song: 'noite' });
+    await expect.poll(cutoff).toBeGreaterThan(6500);
+    await button(page, 'Mapa').click();
+    await expect.poll(cutoff).toBeLessThan(700);
+    await button(page, /Torres de Transmissão/).click();
+    await expect.poll(async () => (await music()).song, { timeout: 12_000 }).toBe('rede');
+    await toggle();
+    expect(await music()).toEqual({ on: false, song: null });
+    expect(errors).toEqual([]);
+  });
+
+  test('a partitura fecha: oito tempos por compasso e melodia no tom do acorde', () => {
+    for (const [id, song] of Object.entries(SONGS)) {
+      expect(song.lead.length, id).toBe(song.chords.length);
+      expect([song.bass.length, song.drums.length], id).toEqual([8, 8]);
+      let inside = 0;
+      let strong = 0;
+      song.lead.forEach((line, bar) => {
+        const notes = line.split(' ');
+        expect(notes.length, `${id}, compasso ${bar + 1}`).toBe(8);
+        for (const i of [0, 4]) {
+          if ('-.'.includes(notes[i])) continue;
+          strong++;
+          if (triad(chordAt(song, bar, i)).some((n) => (n - pitch(notes[i])) % 12 === 0)) inside++;
+        }
+      });
+      expect(inside / strong, id).toBeGreaterThan(0.85);
+    }
   });
 
   test('âncoras e apelidos antigos abrem no lugar certo', async ({ page }) => {
@@ -167,7 +216,7 @@ test.describe('jogo: caminho e mapa', () => {
   test('grimório, mural e contato se abrem com a tecla de magia', async ({ page }) => {
     await open(page, '#contato');
     await button(page, 'Fechar').click();
-    for (const [spot, text] of [['grimorio', 'TypeScript'], ['projetos', 'Agente de triagem'], ['contato', person.email]] as const) {
+    for (const [spot, text] of [['grimorio', 'agentes de Inteligência Artificial'], ['projetos', 'Agente de triagem'], ['contato', person.email]] as const) {
       await page.evaluate((key) => {
         const { game } = window.__play!;
         const { r } = game.place;
