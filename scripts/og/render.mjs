@@ -10,7 +10,7 @@ const pages = [
     file: 'og.png',
     path: '/',
     // Só a abertura: título, nome e retrato, com o texto maior que na página.
-    css: `.l-top nav, .l-top-play, .l-actions, .l-spot { display: none !important; }
+    css: `.l-top nav, .l-top-play, .l-top-whats, .l-actions, .l-spot { display: none !important; }
       .l-hero { grid-template-columns: 1fr 400px !important; min-height: 554px !important; padding-top: 0 !important; }
       .l-hero h1 { font-size: 88px !important; }
       .l-hero-text { padding-bottom: 40px !important; }

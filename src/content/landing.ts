@@ -25,6 +25,9 @@ export const path = [
   },
 ] as const;
 
+/** Convite para conversar logo depois da experiência, quando a prova acabou de ser lida. */
+export const afterPath = 'Precisa de alguém com essa experiência?';
+
 /**
  * Startup do Samuel: não é emprego nem cliente, por isso fica fora de `jobs`. Os projetos são
  * privados: aqui entra só o tema de cada um, sem nome de código nem detalhe técnico.

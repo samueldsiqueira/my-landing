@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { contactLanding, hero, path, startup } from '../../src/content/landing';
+import { afterPath, contactLanding, hero, path, startup } from '../../src/content/landing';
 import { education, jobs, person, skillGroups } from '../../src/content/profile';
 import { services, whatsappLink } from '../../src/content/services';
 import { htmlData } from './helpers';
@@ -25,6 +25,7 @@ test.describe('landing: conteúdo', () => {
       startup.name,
       startup.text,
       ...startup.building,
+      afterPath,
       contactLanding.title,
       person.whatsapp.display,
       person.email,
@@ -39,7 +40,51 @@ test.describe('landing: conteúdo', () => {
       await expect(link).toHaveAttribute('href', whatsappLink(service.message));
       await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/5522992335107\?text=/);
     }
-    await expect(page.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveCount(2);
+    // Na abertura, depois da experiência e no contato.
+    await expect(page.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveCount(3);
+  });
+
+  test('o WhatsApp acompanha a página: discreto na abertura, dourado depois dela', async ({ page }) => {
+    await page.goto('/');
+    const button = page.locator('.l-top-whats');
+    await expect(button).toHaveAttribute('href', whatsappLink(contactLanding.message));
+    await expect(button).toHaveAttribute('data-quiet', '');
+    for (const id of ['experiencia', 'projetos']) {
+      await page.evaluate((target) => document.getElementById(target)!.scrollIntoView({ behavior: 'instant' }), id);
+      await expect(button).not.toHaveAttribute('data-quiet');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      // O título da seção fica abaixo do cabeçalho fixo, não atrás dele.
+      const [title, bar] = await Promise.all([page.locator(`#${id}-titulo`).boundingBox(), page.locator('.l-top').boundingBox()]);
+      expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+    }
+  });
+
+  test('cada serviço tem a sua cena, parada no resultado com movimento reduzido', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const scenes = page.locator('.l-diorama > span');
+    await expect(scenes).toHaveCount(services.length);
+    for (const service of services) expect((await request.get(`/landing/service-${service.id}.png`)).ok(), service.id).toBe(true);
+    // Último dos 12 quadros: a folha deslocada em 11/12 da própria largura.
+    for (const shift of await scenes.evaluateAll((els) =>
+      els.map((el) => (el.parentElement!.getBoundingClientRect().left - el.getBoundingClientRect().left) / el.getBoundingClientRect().width),
+    ))
+      expect(shift).toBeCloseTo(11 / 12, 2);
+  });
+
+  test('celular: foto, texto e botões na primeira tela, e alvos de toque de 44 px', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'layout do celular');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    for (const item of [page.locator('.l-portrait'), page.getByRole('link', { name: 'Jogar minha história' }).first(), page.locator('#servicos-titulo')])
+      await expect(item).toBeInViewport({ ratio: 1 });
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll('a, button')]
+        .map((el) => ({ name: el.textContent, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 1 && box.height > 1 && box.height < 43.5)
+        .map(({ name }) => name),
+    );
+    expect(small).toEqual([]);
   });
 
   test('a experiência segue o caminho: Indra, TIM e, hoje, SENAI', async ({ page }) => {
@@ -160,6 +205,17 @@ test.describe('landing sem JavaScript', () => {
 
 test.describe('landing: pixel art que aparece e some', () => {
   const guests = (page: Page) => page.locator('[data-guest]');
+  /** Quem está fora do seu lugar reservado (outro teste garante que o lugar está vazio). */
+  const outsideSpot = (page: Page) =>
+    // Consulta e mede no mesmo passo: entre um e outro, alguém poderia sair da página.
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-guest]')]
+        .filter((el) => {
+          const [a, b] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
+          return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
+        })
+        .map((el) => el.dataset.guest),
+    );
 
   test('aparece, respeita o limite e some', async ({ page, isMobile }) => {
     await page.clock.install();
@@ -170,16 +226,7 @@ test.describe('landing: pixel art que aparece e some', () => {
     for (let i = 0; i < 90; i++) {
       await page.clock.runFor(500);
       const names = await guests(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.guest!));
-      // Quem aparece fica dentro do lugar reservado (e outro teste garante que ele está vazio).
-      const outside = await guests(page).evaluateAll((els) =>
-        els
-          .filter((el) => {
-            const [a, b] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
-            return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
-          })
-          .map((el) => (el as HTMLElement).dataset.guest),
-      );
-      expect(outside).toEqual([]);
+      expect(await outsideSpot(page)).toEqual([]);
       names.forEach((name) => seen.add(name));
       most = Math.max(most, names.length);
       if (seen.size && !names.length) emptied = true;
@@ -189,13 +236,29 @@ test.describe('landing: pixel art que aparece e some', () => {
     expect(emptied).toBe(true);
   });
 
-  test('mudar a largura tira quem está na tela', async ({ page, isMobile }) => {
+  test('chegar a uma seção chama um personagem', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    for (const id of ['experiencia', 'projetos', 'contato']) {
+      await page.evaluate((target) => document.getElementById(target)!.scrollIntoView({ behavior: 'instant' }), id);
+      const section = page.locator(`#${id} [data-guest]`);
+      await expect(async () => {
+        await page.clock.runFor(100);
+        expect(await section.count()).toBeGreaterThan(0);
+      }).toPass({ timeout: 3000, intervals: [50] });
+    }
+  });
+
+  test('depois de mudar a largura, ninguém fica maior que o seu lugar', async ({ page, isMobile }) => {
     await page.clock.install();
     await page.goto('/');
     for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
     await expect(guests(page)).not.toHaveCount(0);
     await page.setViewportSize({ width: isMobile ? 800 : 820, height: 900 });
-    await expect(guests(page)).toHaveCount(0);
+    for (let i = 0; i < 8; i++) {
+      await page.clock.runFor(250);
+      expect(await outsideSpot(page)).toEqual([]);
+    }
   });
 
   test('a foto vira o mago e volta', async ({ page }) => {
@@ -237,12 +300,14 @@ test.describe('landing: pixel art que aparece e some', () => {
       await page.goto('/');
       const hits = await page.evaluate(() => {
         const spots = [...document.querySelectorAll('[data-spot]')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
-        const things: { name: string; box: DOMRect }[] = [...document.querySelectorAll('a, button, img')].map((el) => ({
+        const things: { name: string; box: DOMRect }[] = [...document.querySelectorAll('a, button, img, .l-diorama')].map((el) => ({
           name: el.textContent || el.tagName,
           box: el.getBoundingClientRect(),
         }));
         const walker = document.createTreeWalker(document.querySelector('.l-page')!, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
+          // Texto só para leitores de tela: não ocupa lugar na página.
+          if (walker.currentNode.parentElement!.closest('.sr-only')) continue;
           const range = document.createRange();
           range.selectNodeContents(walker.currentNode);
           for (const box of range.getClientRects()) things.push({ name: walker.currentNode.textContent!, box });

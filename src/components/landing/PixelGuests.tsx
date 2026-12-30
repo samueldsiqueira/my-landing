@@ -27,6 +27,9 @@ const guests: Guest[] = [
   { src: 'hero', w: 40, h: 54, frames: 8, cycle: 1200, portal: true },
 ];
 
+/** Altura do cabeçalho fixo: quem está atrás dele não conta como visível. */
+const HEADER = 72;
+
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -69,8 +72,9 @@ const draw = (guest: Guest, scale: number) => {
 
 /**
  * A pixel art que aparece e some pela página. Sorteia um lugar reservado (Spot) que esteja na tela e
- * um personagem que caiba nele; ele se monta em pixels, fica alguns segundos e se desfaz. No máximo
- * dois por vez (um em tela estreita), nenhum com a aba escondida ou as animações pausadas.
+ * um personagem que caiba nele; ele se monta em pixels, fica alguns segundos e se desfaz. Chegar a uma
+ * seção chama um na hora; parado nela, outros vêm de tempos em tempos. No máximo dois por vez (um em
+ * tela estreita), nenhum com a aba escondida ou as animações pausadas.
  */
 export function PixelGuests() {
   useEffect(() => {
@@ -79,14 +83,18 @@ export function PixelGuests() {
     let lastGuest = '';
     let lastSpot: Element | null = null;
 
-    const show = () => {
+    const inView = (spot: Element) => {
+      const box = spot.getBoundingClientRect();
+      return box.width > 0 && box.top >= HEADER && box.bottom <= window.innerHeight;
+    };
+
+    const show = (wanted?: Element) => {
+      // Quem ficou para trás na rolagem libera a vez.
+      for (const [spot, remove] of live) if (!inView(spot)) remove();
       const limit = window.matchMedia('(min-width: 760px)').matches ? 2 : 1;
       if (document.hidden || !motionOn() || live.size >= limit) return;
-      const open = [...document.querySelectorAll<HTMLElement>('[data-spot]')].filter((spot) => {
-        const box = spot.getBoundingClientRect();
-        return !live.has(spot) && box.width > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
-      });
-      const spot = pick(open.length > 1 ? open.filter((item) => item !== lastSpot) : open);
+      const open = [...document.querySelectorAll('[data-spot]')].filter((spot) => !live.has(spot) && inView(spot));
+      const spot = wanted && open.includes(wanted) ? wanted : pick(open.length > 1 ? open.filter((item) => item !== lastSpot) : open);
       if (!spot) return;
       const box = spot.getBoundingClientRect();
       const guest = pick(guests.filter((item) => item.src !== lastGuest && scaleFor(item, box)));
@@ -104,7 +112,7 @@ export function PixelGuests() {
       };
       let stay = 0;
       let cancel = dither(0, DITHER_FULL, paint, () => {
-        stay = window.setTimeout(() => (cancel = dither(DITHER_FULL, 0, paint, leave)), between(3000, 6000));
+        stay = window.setTimeout(() => (cancel = dither(DITHER_FULL, 0, paint, leave)), between(4000, 7000));
       });
       live.set(spot, () => {
         window.clearTimeout(stay);
@@ -117,12 +125,19 @@ export function PixelGuests() {
     const next = (ms: number) => {
       timer = window.setTimeout(() => {
         show();
-        next(between(4000, 9000));
+        next(between(2500, 5000));
       }, ms);
     };
     const clear = () => [...live.values()].forEach((remove) => remove());
 
-    next(1500);
+    // Um lugar que acabou de entrar inteiro na tela: a pessoa acabou de chegar a essa seção.
+    const arrivals = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && show(entry.target)),
+      { threshold: 1, rootMargin: `-${HEADER}px 0px 0px` },
+    );
+    document.querySelectorAll('[data-spot]').forEach((spot) => arrivals.observe(spot));
+
+    next(800);
     const unwatch = onMotionChange(() => !motionOn() && clear());
     // Mudou a largura (girar o tablet, por exemplo): os lugares mudam de tamanho com alguém dentro.
     let width = window.innerWidth;
@@ -133,6 +148,7 @@ export function PixelGuests() {
     window.addEventListener('resize', onResize);
     return () => {
       window.clearTimeout(timer);
+      arrivals.disconnect();
       unwatch();
       window.removeEventListener('resize', onResize);
       clear();

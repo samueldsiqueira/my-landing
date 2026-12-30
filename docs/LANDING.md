@@ -21,11 +21,18 @@ misturam, e ir de uma para a outra recarrega a página. O boot da landing
 (`src/lib/landing-boot.ts`) manda links antigos, como `/#senai`, para o jogo e define
 `data-motion` no `<html>`, com a mesma escolha salva do jogo.
 
+## Cenas dos serviços
+Cada serviço tem um diorama de 12 quadros desenhado em `scripts/pixel/scenes.mjs` e gerado por
+`npm run sprites` em `public/landing/service-<id>.png`, com o mesmo `id` de `services.ts`. O último
+quadro é o serviço pronto: é nele que a cena descansa e o que aparece com movimento reduzido. Um
+serviço novo precisa da sua cena.
+
 ## Pixel art que aparece e some
 - `Spot` reserva um lugar em uma área vazia. Um teste confere que nenhum encosta em texto, link,
   botão ou foto, em várias larguras.
-- `PixelGuests` sorteia um lugar visível e um personagem de `public/game` que caiba nele. São no
-  máximo dois por vez, um no celular.
+- `PixelGuests` sorteia um lugar visível e um personagem de `public/game` que caiba nele. Chegar a uma
+  seção chama um na hora, e outros vêm a cada poucos segundos. São no máximo dois por vez, um no
+  celular.
 - `Portrait` troca a foto pelo mago.
 - As duas trocas passam pelas máscaras de `dither.css`, geradas por `npm run sprites`.
 - Com movimento reduzido, "Pausar animações" ou sem JavaScript, nada aparece nem se mexe.
@@ -33,5 +40,7 @@ misturam, e ir de uma para a outra recarrega a página. O boot da landing
 Para incluir um personagem, acrescente-o à lista `guests` em `PixelGuests.tsx`.
 
 ## Cores e letras
-Dourado só no botão do WhatsApp; ciano nos links e no emprego atual. Bricolage Grotesque nos títulos,
+Dourado só no botão do WhatsApp, que acompanha a página no cabeçalho fixo e aparece na abertura,
+depois da experiência e no contato. Ciano nos links e no emprego atual. Na experiência, a empresa manda
+e o ano situa. Bricolage Grotesque nos títulos,
 Instrument Sans no texto e a fonte pixel do jogo só no convite para jogar.
