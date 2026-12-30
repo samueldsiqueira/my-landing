@@ -33,7 +33,7 @@
   outline: none;
 }
 
-.l-page :is(h1, h2, .l-year, .l-service-name h3) {
+.l-page :is(h1, h2, .l-year, .l-service-text h3, .l-path h3) {
   font-family: var(--font-display), system-ui, sans-serif;
   font-stretch: 82%;
   font-weight: 700;
@@ -74,15 +74,21 @@ html:not([data-motion]) [data-js-only] {
 
 /* ---------------------------------------------------------------- topo */
 .l-top {
+  position: sticky;
+  z-index: 5;
+  top: 0;
   display: flex;
   align-items: center;
-  gap: 8px 28px;
-  padding: 20px var(--gutter);
+  gap: clamp(10px, 2vw, 28px);
+  min-height: 72px;
+  padding: 0 var(--gutter);
+  background: var(--night);
 }
 
 .l-name {
   margin-right: auto;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .l-top nav {
@@ -90,8 +96,10 @@ html:not([data-motion]) [data-js-only] {
   gap: 28px;
 }
 
-.l-top :is(nav a, .l-top-play) {
-  padding: 10px 0;
+.l-top :is(.l-name, nav a, .l-top-play) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   text-underline-offset: 6px;
 }
 
@@ -101,10 +109,41 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-top-play {
-  color: var(--cyan);
+  padding: 0 6px;
 }
 
-@media (min-width: 760px) {
+.l-top-whats {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 650;
+  color: #1d1230;
+  background: var(--gold);
+}
+
+.l-top-whats:hover {
+  background: #ffdc7d;
+}
+
+/* Com o botão dourado da abertura na tela, este espera a vez. */
+.l-top-whats[data-quiet] {
+  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.l-top-whats[data-quiet]:hover {
+  box-shadow: inset 0 0 0 1px var(--mist);
+}
+
+@media (max-width: 359px) {
+  .l-top-play {
+    display: none;
+  }
+}
+
+@media (min-width: 860px) {
   .l-top nav {
     display: flex;
   }
@@ -151,7 +190,7 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-textbutton {
-  padding: 4px 0;
+  min-height: 44px;
   color: var(--mist);
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -163,10 +202,41 @@ html:not([data-motion]) [data-js-only] {
 }
 
 /* ---------------------------------------------------------------- abertura */
+/* No celular tudo cabe na primeira tela: a foto divide a linha com o texto, e quem aparece fica ao
+   lado dos botões. Os dois blocos somem do layout (contents) para as partes se misturarem. */
 .l-hero {
   display: grid;
-  gap: 48px;
-  padding: clamp(24px, 5vw, 56px) var(--gutter) 0;
+  grid-template:
+    'title title'
+    'photo lead'
+    'actions guest' / minmax(0, 34fr) minmax(0, 60fr);
+  gap: 24px 18px;
+  padding: 20px var(--gutter) 0;
+}
+
+.l-hero-text,
+.l-hero-side {
+  display: contents;
+}
+
+.l-hero h1 {
+  grid-area: title;
+}
+
+.l-hero .l-lead {
+  grid-area: lead;
+}
+
+.l-hero .l-portrait {
+  grid-area: photo;
+}
+
+.l-hero .l-actions {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-self: start;
 }
 
 .l-hero h1 {
@@ -176,8 +246,9 @@ html:not([data-motion]) [data-js-only] {
 
 .l-lead {
   max-width: 38rem;
-  margin-top: 28px;
-  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  align-self: center;
+  font-size: clamp(1rem, 2.6vw, 1.3125rem);
+  text-wrap: pretty;
   color: var(--mist);
 }
 
@@ -185,21 +256,17 @@ html:not([data-motion]) [data-js-only] {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-top: 32px;
-}
-
-.l-hero-side {
-  display: flex;
-  flex-direction: column;
 }
 
 .l-portrait {
   position: relative;
-  width: min(100%, 360px);
+  align-self: start;
+  width: 100%;
+  max-width: 260px;
   aspect-ratio: 640 / 729;
   overflow: hidden;
   background: var(--violet);
-  --cell: 10px;
+  --cell: 5px;
 }
 
 .l-photo,
@@ -221,14 +288,24 @@ html:not([data-motion]) [data-js-only] {
 
 @media (min-width: 900px) {
   .l-hero {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, 29vw, 430px);
+    grid-template: auto / minmax(0, 1fr) clamp(280px, 29vw, 430px);
     gap: 0 clamp(32px, 5vw, 88px);
-    min-height: min(calc(100svh - 84px), 820px);
+    min-height: min(calc(100svh - 72px), 820px);
   }
 
   .l-hero-text {
+    display: block;
     align-self: center;
     padding-bottom: 56px;
+  }
+
+  .l-hero .l-lead {
+    margin-top: 28px;
+  }
+
+  .l-hero .l-actions {
+    flex-direction: row;
+    margin-top: 32px;
   }
 
   .l-hero h1 {
@@ -237,11 +314,14 @@ html:not([data-motion]) [data-js-only] {
   }
 
   .l-hero-side {
+    display: flex;
+    flex-direction: column;
     align-self: end;
   }
 
   .l-portrait {
-    width: 100%;
+    max-width: none;
+    --cell: 10px;
   }
 }
 
@@ -258,32 +338,68 @@ html:not([data-motion]) [data-js-only] {
 
 /* ---------------------------------------------------------------- serviços */
 .l-services {
-  margin-top: clamp(28px, 4vw, 56px);
+  margin-top: clamp(24px, 3vw, 40px);
 }
 
 .l-services > li {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   padding: clamp(24px, 3vw, 40px) 0;
   border-top: 1px solid var(--line);
 }
 
-.l-service-name {
-  display: flex;
-  flex-direction: column;
+/* Diorama: folha de 12 quadros de 104×48; em tela larga, ampliada por um número inteiro. Mostra o
+   último quadro (o serviço pronto) e, com as animações ligadas, repete a cena com uma pausa no fim. */
+.l-diorama {
+  position: relative;
+  display: block;
+  max-width: 520px;
+  aspect-ratio: 104 / 48;
+  overflow: hidden;
 }
 
-.l-service-name h3 {
-  font-size: clamp(1.75rem, 3.3vw, 2.875rem);
-  line-height: 1.02;
+.l-diorama > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1200%;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  translate: calc(-100% * 11 / 12) 0;
+}
+
+html[data-motion='full'] .l-diorama > span {
+  animation: l-diorama 4.2s infinite;
+}
+
+html[data-motion='full'] .l-diorama[data-loop] > span {
+  animation: l-frames 2.4s steps(12) infinite;
+  translate: 0 0;
+}
+
+@keyframes l-diorama {
+  0% {
+    translate: 0 0;
+    animation-timing-function: steps(11);
+  }
+  62%,
+  100% {
+    translate: calc(-100% * 11 / 12) 0;
+  }
 }
 
 .l-service-text {
   display: grid;
   justify-items: start;
-  gap: 12px;
+  align-content: center;
+  gap: 10px;
   max-width: 40rem;
   color: var(--mist);
+}
+
+.l-service-text h3 {
+  font-size: clamp(1.75rem, 3.3vw, 2.875rem);
+  line-height: 1.02;
+  color: var(--ink);
 }
 
 .l-result {
@@ -293,13 +409,25 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-service-text .l-link {
-  padding: 6px 0;
+  padding: 10px 0;
 }
 
 @media (min-width: 900px) {
   .l-services > li {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 48px;
+    grid-template-columns: calc(104px * var(--zoom, 3)) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 80px);
+  }
+}
+
+@media (min-width: 1120px) {
+  .l-services > li {
+    --zoom: 4;
+  }
+}
+
+@media (min-width: 1360px) {
+  .l-services > li {
+    --zoom: 5;
   }
 }
 
@@ -323,15 +451,15 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-path > li::before {
-  top: 16px;
-  bottom: -16px;
+  top: 8px;
+  bottom: -8px;
   left: 4px;
   width: 4px;
   background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 12px);
 }
 
 .l-path > li::after {
-  top: 16px;
+  top: 8px;
   width: 12px;
   height: 12px;
   background: var(--mist);
@@ -346,9 +474,9 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-year {
-  font-size: clamp(3.25rem, 7vw, 6rem);
-  line-height: 0.9;
-  color: var(--ink);
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--mist);
 }
 
 [data-now] .l-year {
@@ -356,12 +484,17 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-path h3 {
-  margin-top: 18px;
-  font-size: 1.375rem;
+  margin-top: 10px;
+  font-size: clamp(2rem, 3.2vw, 2.875rem);
+  line-height: 1;
   color: var(--ink);
 }
 
 .l-role {
+  max-width: 24rem;
+  margin-top: 12px;
+  font-size: 1.1875rem;
+  line-height: 1.35;
   color: var(--ink);
 }
 
@@ -381,7 +514,7 @@ html:not([data-motion]) [data-js-only] {
   }
 
   .l-path > li {
-    padding: 44px 40px 0 0;
+    padding: 36px 40px 0 0;
   }
 
   .l-path > li::before {
@@ -433,6 +566,37 @@ html:not([data-motion]) [data-js-only] {
   .l-background > div:first-child,
   .l-background dl > div {
     padding-right: 40px;
+  }
+}
+
+.l-after {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  margin-top: clamp(40px, 5vw, 72px);
+  padding-top: clamp(28px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+
+.l-after p {
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+@media (min-width: 900px) {
+  .l-after {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 40px;
+  }
+
+  .l-after .l-spot {
+    order: 1;
+    width: 100%;
+    height: 84px;
+    margin: 0;
   }
 }
 
@@ -711,9 +875,24 @@ html[data-motion='full'] .l-scene-hero .l-strip {
 }
 
 .l-contact-ways ul {
-  display: grid;
-  gap: 10px;
   color: var(--mist);
+}
+
+.l-contact-ways li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.l-contact-ways li > span:first-child {
+  min-width: 5.25rem;
+}
+
+.l-contact-ways .l-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .l-contact-ways .l-link {
@@ -721,7 +900,6 @@ html[data-motion='full'] .l-scene-hero .l-strip {
 }
 
 .l-copystatus {
-  margin-left: 8px;
   color: var(--ink);
 }
 
@@ -759,17 +937,32 @@ html[data-motion='full'] .l-scene-hero .l-strip {
   pointer-events: none;
 }
 
-.l-head .l-spot + .l-spot {
+/* Ao lado do título: ocupa o respiro acima dele em vez de criar mais um vazio. */
+.l-head .l-spot {
+  margin-top: -40px;
+}
+
+.l-head .l-spot + .l-spot,
+.l-background .l-spot {
   display: none;
 }
 
+/* No celular, à direita do botão do WhatsApp. */
+:is(.l-contact, .l-after) .l-spot {
+  justify-self: end;
+  width: calc(100% - 232px);
+  margin-bottom: -84px;
+}
+
+/* No celular, à direita dos botões da abertura. */
 .l-spot-hero {
   flex: none;
-  width: 100%;
-}
-
-.l-service-name .l-spot {
-  display: none;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  width: calc(100% - 232px);
+  height: 108px;
 }
 
 .l-guest {
@@ -809,19 +1002,29 @@ html[data-motion='full'] .l-scene-hero .l-strip {
     height: 164px;
   }
 
+  .l-head .l-spot {
+    margin-top: calc(12px - min(108px, var(--gap)));
+  }
+
   .l-head .l-spot + .l-spot,
-  .l-service-name .l-spot {
+  .l-background .l-spot {
     display: block;
   }
 
-  .l-service-name .l-spot {
-    height: auto;
-    min-height: 84px;
+  .l-background .l-spot {
+    height: 112px;
     margin-top: 16px;
+  }
+
+  .l-spot-hero {
+    width: 100%;
+    height: 164px;
   }
 
   .l-contact .l-spot {
     align-self: end;
+    width: 100%;
+    margin-bottom: 0;
   }
 }
 

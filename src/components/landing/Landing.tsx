@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { contactLanding, hero, path, play, startup } from '@/content/landing';
+import { afterPath, contactLanding, hero, path, play, startup } from '@/content/landing';
 import { education, jobs, person, skillGroups } from '@/content/profile';
 import { services, whatsappLink } from '@/content/services';
 import { skies, skyGradient } from '@/components/game/scenery';
@@ -11,6 +11,7 @@ import { PixelGuests } from './PixelGuests';
 import { Portrait } from './Portrait';
 import { ProjectPager } from './ProjectPager';
 import { Spot } from './Spot';
+import { TopBar } from './TopBar';
 import './landing.css';
 import './dither.css';
 
@@ -52,11 +53,11 @@ function Services() {
       <ul className="l-services">
         {services.map((service) => (
           <li key={service.id}>
-            <div className="l-service-name">
-              <h3>{service.name}</h3>
-              <Spot />
-            </div>
+            <span className="l-diorama" data-loop={service.id === 'integracao' ? '' : undefined} aria-hidden="true">
+              <span style={{ backgroundImage: `url(/landing/service-${service.id}.png)` }} />
+            </span>
             <div className="l-service-text">
+              <h3>{service.name}</h3>
               <p className="l-result">{service.result}</p>
               <p>{service.proof}</p>
               <p className="l-tools">Com {new Intl.ListFormat('pt-BR').format(service.tools)}.</p>
@@ -117,6 +118,7 @@ function Experience({ asOf }: { asOf: string }) {
               <time dateTime={item.end}>{formatMonth(item.end)}</time>
             </p>
           ))}
+          <Spot />
         </div>
         <div>
           <h3>Tecnologias</h3>
@@ -129,6 +131,14 @@ function Experience({ asOf }: { asOf: string }) {
             ))}
           </dl>
         </div>
+      </div>
+      <div className="l-after">
+        <p>{afterPath}</p>
+        <Spot />
+        <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
+          Falar no WhatsApp
+          <NewTab />
+        </a>
       </div>
     </section>
   );
@@ -219,31 +229,32 @@ function Contact({ year }: { year: number }) {
         </a>
         <ul>
           <li>
-            WhatsApp:{' '}
+            <span>WhatsApp</span>
             <a className="l-link" href={person.whatsapp.href} {...external}>
               {person.whatsapp.display}
               <NewTab />
             </a>
           </li>
           <li>
-            E-mail:{' '}
+            <span>E-mail</span>
             <a className="l-link" href={`mailto:${person.email}`}>
               {person.email}
-            </a>{' '}
+            </a>
             <CopyEmailLink email={person.email} />
           </li>
-          <li>
-            <a className="l-link" href={person.linkedin} {...external}>
-              LinkedIn
-              <NewTab />
-            </a>
-          </li>
-          <li>
-            <a className="l-link" href={person.github} {...external}>
-              GitHub
-              <NewTab />
-            </a>
-          </li>
+          {[
+            { site: 'LinkedIn', href: person.linkedin },
+            { site: 'GitHub', href: person.github },
+          ].map(({ site, href }) => (
+            <li key={site}>
+              <span aria-hidden="true">{site}</span>
+              <a className="l-link" href={href} {...external}>
+                <span className="sr-only">{site}: </span>
+                {href.split('/').pop()}
+                <NewTab />
+              </a>
+            </li>
+          ))}
         </ul>
       </div>
       <p className="l-foot">
@@ -263,20 +274,7 @@ export function Landing({ projects, asOf }: { projects: ProjectsResult; asOf: st
       <a className="l-skip" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <header className="l-top">
-        <a className="l-name" href="/">
-          {person.name}
-        </a>
-        <nav aria-label="Seções">
-          <a href="#servicos">Serviços</a>
-          <a href="#experiencia">Experiência</a>
-          <a href="#projetos">Projetos</a>
-          <a href="#contato">Contato</a>
-        </nav>
-        <a className="l-top-play" href="/jogo">
-          Jogar
-        </a>
-      </header>
+      <TopBar name={person.name} whatsapp={whatsappLink(contactLanding.message)} />
       <main id="conteudo" tabIndex={-1}>
         <Hero />
         <Services />

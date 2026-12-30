@@ -8,6 +8,7 @@ import { heroFrames } from './hero.mjs';
 import { BIOMES, farLayer, groundTile } from './world.mjs';
 import * as P from './props.mjs';
 import { writeDither } from './dither.mjs';
+import { SCENES, SCENE_FRAMES } from './scenes.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../public/game');
 const save = (name, pix) => pix.save(join(out, `${name}.png`));
@@ -60,6 +61,10 @@ const tile = (size, scale) => {
 };
 tile(32, 1).save(join(appDir, 'icon.png'));
 tile(180, 6).save(join(appDir, 'apple-icon.png'));
+
+// Cenas dos serviços da landing (uma folha por serviço).
+for (const [id, draw] of Object.entries(SCENES))
+  sheet(Array.from({ length: SCENE_FRAMES }, (_, f) => draw(f))).save(join(out, `../landing/service-${id}.png`));
 
 // Máscaras com que a pixel art aparece e some na landing.
 writeDither(join(dirname(fileURLToPath(import.meta.url)), '../../src/components/landing/dither.css'));
