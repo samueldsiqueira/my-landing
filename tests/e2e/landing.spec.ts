@@ -16,7 +16,7 @@ test.describe('landing: conteúdo', () => {
     const expected = [
       hero.title,
       hero.lead,
-      ...services.flatMap((service) => [service.name, service.result, service.proof, ...service.tools]),
+      ...services.flatMap((service) => [service.name, service.result, (html.includes('id="projetos"') && service.proofWithProjects) || service.proof, ...service.tools]),
       ...path.flatMap((step) => [step.role, step.text]),
       ...jobs.map((job) => job.company),
       ...education.map((item) => item.institution),
@@ -161,6 +161,18 @@ test.describe('landing e jogo', () => {
 });
 
 test.describe('landing: projetos', () => {
+  // Vale para os dois casos: com PROJECTS_FIXTURE=1 e com o build sem token, em que nada disso aparece.
+  test('a seção, o item do menu e a menção no serviço aparecem juntos ou somem juntos', async ({ page }) => {
+    await page.goto('/');
+    const web = services.find((s) => s.id === 'web')!;
+    const shown = await page.locator('#projetos').count();
+    await expect(page.locator('.l-top a[href="#projetos"]')).toHaveCount(shown);
+    await expect(page.getByText(web.proofWithProjects!, { exact: true })).toHaveCount(shown);
+    await expect(page.getByText(web.proof, { exact: true })).toHaveCount(1 - shown);
+    await page.goto('/jogo/texto');
+    await expect(page.locator('#projetos-t')).toHaveCount(shown);
+  });
+
   test('seis por página, com anterior, próxima e números', async ({ page }) => {
     await page.goto('/#projetos');
     const pager = page.getByRole('navigation', { name: 'Páginas de projetos' });

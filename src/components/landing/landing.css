@@ -742,13 +742,6 @@ html[data-motion] .l-projects[data-paged] {
   color: var(--night);
 }
 
-.l-empty {
-  max-width: 36rem;
-  margin-top: 28px;
-  font-size: 1.1875rem;
-  color: var(--mist);
-}
-
 @media (min-width: 760px) {
   .l-projects {
     grid-template-columns: repeat(2, minmax(0, 1fr));

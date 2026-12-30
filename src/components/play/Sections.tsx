@@ -29,10 +29,9 @@ export function Skills({ level: H = 'h3' }: { level?: 'h3' }) {
 }
 
 export function Projects({ result }: { result: ProjectsResult }) {
-  if (result.status !== 'ok' || !result.projects.length)
+  if (!result.projects.length)
     return (
       <p>
-        {result.status === 'error' ? 'A lista não carregou agora. ' : ''}
         Os projetos estão no{' '}
         <a href={person.github} {...external}>
           GitHub

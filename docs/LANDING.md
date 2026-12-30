@@ -10,6 +10,8 @@ projetos no ar, um convite para o jogo e contato.
 - **Projetos:** vêm da Vercel, só os que têm versão no ar. `src/content/projects.ts` muda título e
   ordem, ou esconde um projeto. Para esconder sem escrever o nome dele aqui (o repositório é
   público), use a variável `VERCEL_HIDDEN_PROJECTS` na Vercel, com os nomes separados por vírgula.
+  Sem nenhum projeto para mostrar (token faltando ou vencido, por exemplo), a seção, o item do menu e a
+  menção no serviço "Sites e sistemas web" somem juntos.
 - **Foto:** troque `assets-src/samuel.jpg` e a máscara `assets-src/samuel-mask.png` (branco =
   pessoa) e rode `npm run photo`. O site só serve o recorte; a original fica neste repositório.
 
