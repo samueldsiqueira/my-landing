@@ -1,6 +1,6 @@
 // Executado apenas no servidor (page.tsx). O token nunca chega ao navegador:
 // variáveis sem o prefixo NEXT_PUBLIC_ não são incluídas no bundle do cliente.
-import { excludedProjects, projectOverrides } from '@/content/projects';
+import { excludedPatterns, excludedProjects, projectOverrides } from '@/content/projects';
 import { person } from '@/content/profile';
 
 const API = 'https://api.vercel.com';
@@ -58,6 +58,12 @@ const hiddenByEnv = () =>
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
+
+const excluded = ({ name, link, targets }: ApiProject) => {
+  const production = targets?.production;
+  const labels = [name, link?.org, link?.repo, production?.url, ...(production?.alias ?? [])];
+  return excludedProjects.includes(name) || excludedPatterns.some((pattern) => labels.some((label) => label && pattern.test(label)));
+};
 
 interface ProjectsPage {
   projects?: ApiProject[];
@@ -209,7 +215,7 @@ export async function getProjects(): Promise<ProjectsResult> {
   try {
     const projects = await listProjects(auth);
     const visible = projects.filter(
-      (project) => ![...excludedProjects, ...hiddenByEnv()].includes(project.name) && !projectOverrides[project.name]?.hidden,
+      (project) => !excluded(project) && !hiddenByEnv().includes(project.name) && !projectOverrides[project.name]?.hidden,
     );
 
     const resolved = await Promise.all(

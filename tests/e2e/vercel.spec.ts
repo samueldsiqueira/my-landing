@@ -67,6 +67,24 @@ test.describe('projetos da Vercel', () => {
     expect(result.projects.map((p) => p.name)).toEqual(['projeto-1']);
   });
 
+  test('nada da Kenzie nem exercício de curso entra, seja pelo nome, pelo endereço ou pelo repositório', async () => {
+    const at = (alias: string) => ({ targets: { production: { alias: [alias] } } });
+    const api = mockApi(() => ({
+      projects: [
+        project(1),
+        project(2, { name: 'react-entrega-kenzie-hub-samueldsiqueira' }),
+        project(3, { name: 'react-atividade-s1-lista-de-frutas-samueldsiqueira' }),
+        project(4, at('hamburgueria-da-Kenzie.vercel.app')),
+        project(5, { link: { type: 'github', org: 'samueldsiqueira', repo: 'Kenzie-hamburgueria' } }),
+        project(6, { link: { type: 'github', org: 'Kenzie-Academy', repo: 'loja' } }),
+        // Usar React no nome não basta para sumir.
+        project(7, { name: 'react-painel' }),
+      ],
+    }));
+    const result = await getProjects().finally(api.restore);
+    expect(result.projects.map((p) => p.name)).toEqual(['projeto-1', 'react-painel']);
+  });
+
   test('falha da API: no build mostra a página sem projetos; no ar, sobe para o Next manter a anterior', async () => {
     const env = process.env as Record<string, string | undefined>;
     const before = { node: env.NODE_ENV, phase: env.NEXT_PHASE };
