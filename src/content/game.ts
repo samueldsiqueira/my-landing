@@ -57,9 +57,9 @@ export const stops: Stop[] = [
     card: { title: 'Tudo conectado', who: senai.company, text: `${senai.title} ${span(senai)}, com integrações e sistemas voltados à saúde.`, badge: 'Emprego atual', tasks: tasks('senai') },
   },
   {
-    id: 'educacao', place: place('educacao'), what: `${senai.company}, 2026`, next: 'o campo da Pedra Negra',
+    id: 'educacao', place: place('educacao'), what: `${senai.company}, projetos de educação`, next: 'o campo da Pedra Negra',
     mission: { label: 'Argolas', brief: 'Voe por dentro das argolas.' },
-    card: { title: 'Voo completo', who: senai.company, text: 'em 2026, projetos de tecnologia para a educação, com Moodle, realidade virtual e simuladores em Unity.', badge: 'Emprego atual', tasks: tasks('educacao') },
+    card: { title: 'Voo completo', who: senai.company, text: 'também trabalho em projetos de tecnologia para a educação, com Moodle, realidade virtual e simuladores em Unity.', badge: 'Emprego atual', tasks: tasks('educacao') },
   },
   { id: 'pedra-negra', place: 'Campo da Pedra Negra', what: `${startup.name}, startup`, next: 'o acampamento' },
   { id: 'contato', place: place('contato'), what: 'Tecnologias, projetos e contato', next: '' },
