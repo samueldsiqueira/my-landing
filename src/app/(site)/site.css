@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+/* Base do documento da landing. O visual está em src/components/landing/landing.css. */
+html {
+  background: #150f2e;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+  -webkit-text-size-adjust: 100%;
+}
+
+html:not([data-motion='full']) {
+  scroll-behavior: auto;
+}
+
+::selection {
+  background: #5ff2e2;
+  color: #150f2e;
+}

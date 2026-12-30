@@ -15,6 +15,8 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
+        // Projetos de exemplo: o mural da landing aparece, com paginação, sem depender da rede.
+        env: { PROJECTS_FIXTURE: '1' },
         command: `npm run build && npx next start -p ${PORT}`,
         port: PORT,
         reuseExistingServer: true,

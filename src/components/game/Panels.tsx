@@ -84,6 +84,12 @@ function QuestPanel({ stage, index, asOf }: { stage: Stage; index: number; asOf:
             {formatDuration(job.start, job.end ?? asOf)} · {job.location}
           </span>
           {job.end === null && <span className="g-badge">Missão em andamento</span>}
+          {job.roles?.map((role) => (
+            <span key={role.title} className="g-role">
+              <br />
+              {role.title}, desde <time dateTime={role.start}>{formatMonth(role.start)}</time>
+            </span>
+          ))}
         </p>
       )}
       {school && (

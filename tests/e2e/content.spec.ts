@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { about, contact, education, jobs, person, skillGroups } from '../../src/content/profile';
 
-test.describe('conteúdo no HTML do servidor', () => {
+test.describe('jogo: conteúdo no HTML do servidor', () => {
   test('todo o conteúdo e os links chegam sem JavaScript', async ({ request }) => {
-    const html = await (await request.get('/')).text();
+    const html = await (await request.get('/jogo')).text();
     const text = html
       .replace(/<[^>]+>/g, ' ')
       .replace(/&#x27;|&#39;/g, "'")
@@ -42,12 +42,12 @@ test.describe('conteúdo no HTML do servidor', () => {
   });
 
   test('metadados, Open Graph e dados estruturados', async ({ request }) => {
-    const html = await (await request.get('/')).text();
+    const html = await (await request.get('/jogo')).text();
     expect(html).toContain('<html lang="pt-BR"');
     expect(html).toMatch(/<meta name="description" content="[^"]+"/);
-    expect(html).toMatch(/<meta property="og:image" content="[^"]+\/og\.png"/);
+    expect(html).toMatch(/<meta property="og:image" content="[^"]+\/og-jogo\.png"/);
     expect(html).toContain('"@type":"Person"');
-    expect((await request.get('/og.png')).ok()).toBe(true);
+    expect((await request.get('/og-jogo.png')).ok()).toBe(true);
   });
 
   test('nenhum token ou chamada à API da Vercel no JavaScript público', async ({ page, request }) => {
@@ -55,8 +55,10 @@ test.describe('conteúdo no HTML do servidor', () => {
     page.on('response', (response) => {
       if (response.url().includes('/_next/static/') && response.url().endsWith('.js')) scripts.add(response.url());
     });
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    for (const route of ['/', '/jogo']) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+    }
     expect(scripts.size).toBeGreaterThan(0);
     for (const url of scripts) {
       const body = await (await request.get(url)).text();
@@ -66,7 +68,9 @@ test.describe('conteúdo no HTML do servidor', () => {
     }
   });
 
-  test('a foto original não é publicada: o site usa só a pixel art', async ({ request }) => {
+  test('a foto original não é publicada: só o recorte tratado da landing', async ({ request }) => {
+    expect((await request.get('/landing/samuel.webp')).ok()).toBe(true);
+    expect((await request.get('/samuel.jpg')).status()).toBe(404);
     expect((await request.get('/game/hero.png')).ok()).toBe(true);
     expect((await request.get('/img/samuel-halftone.png')).status()).toBe(404);
     expect((await request.get('/profile_picture.jpg')).status()).toBe(404);

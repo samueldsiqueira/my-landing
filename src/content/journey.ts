@@ -101,7 +101,7 @@ export const stages: Stage[] = [
     tasks: [
       'Suporte especializado em softwares Microsoft para uma multinacional com mais de 50 mil funcionários',
       'Atender usuários no Brasil, na América Latina, nos EUA e na Europa',
-      'Analisar requisições e desvios com melhoria contínua',
+      'Analisar mais de 20 requisições por dia, com melhoria contínua',
       'Criar novos padrões e processos de atendimento',
     ],
     report: job('indra').description,

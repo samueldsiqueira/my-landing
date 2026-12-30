@@ -78,12 +78,16 @@ export function Controls() {
             ))}
           </ul>
         </nav>
-        <a href="./" className="g-readswitch">
+        <a href="/jogo" className="g-readswitch">
           Jogar a jornada
         </a>
+        <a href="/">Perfil profissional</a>
       </header>
 
       <div className="g-tools" data-chrome>
+        <a href="/" className="g-toollink">
+          Perfil profissional
+        </a>
         <MotionToggle />
         <a href="?modo=leitura" className="g-toollink">
           Ver em uma página
@@ -150,6 +154,9 @@ export function Controls() {
           </div>
           <ol className="g-sheet-list">{mapItems(true)}</ol>
           <div className="g-sheet-tools">
+            <a href="/" className="g-toollink">
+              Perfil profissional
+            </a>
             <MotionToggle />
             <a href="?modo=leitura" className="g-toollink">
               Ver em uma página

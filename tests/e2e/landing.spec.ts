@@ -1,0 +1,293 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { contactLanding, hero, path, startup } from '../../src/content/landing';
+import { education, jobs, person, skillGroups } from '../../src/content/profile';
+import { services, whatsappLink } from '../../src/content/services';
+import { htmlData } from './helpers';
+
+const visibleProjects = (page: Page) => page.locator('.l-projects li:visible');
+
+test.describe('landing: conteúdo', () => {
+  test('oferta, serviços, experiência, startup e contato chegam no HTML do servidor', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    const text = html
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&#x27;|&#39;/g, "'");
+    const expected = [
+      hero.title,
+      hero.lead,
+      ...services.flatMap((service) => [service.name, service.result, service.proof, ...service.tools]),
+      ...path.flatMap((step) => [step.role, step.text]),
+      ...jobs.map((job) => job.company),
+      ...education.map((item) => item.institution),
+      ...skillGroups.flatMap((group) => group.items.map((item) => item.name)),
+      startup.name,
+      startup.text,
+      ...startup.building,
+      contactLanding.title,
+      person.whatsapp.display,
+      person.email,
+    ];
+    for (const value of expected) expect(text, value).toContain(value);
+  });
+
+  test('cada serviço abre o WhatsApp certo com a mensagem escrita', async ({ page }) => {
+    await page.goto('/');
+    for (const service of services) {
+      const link = page.getByRole('link', { name: service.ask });
+      await expect(link).toHaveAttribute('href', whatsappLink(service.message));
+      await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/5522992335107\?text=/);
+    }
+    await expect(page.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveCount(2);
+  });
+
+  test('a experiência segue o caminho: Indra, TIM e, hoje, SENAI', async ({ page }) => {
+    await page.goto('/#experiencia');
+    await expect(page.locator('.l-path h3')).toHaveText(['Indra', 'TIM Brasil', 'SENAI Soluções Digitais']);
+    await expect(page.locator('.l-year')).toHaveText(['2014', '2022', '2024']);
+    await expect(page.locator('.l-path [data-now], .l-path li[data-now]')).toHaveCount(1);
+    await expect(page.locator('.l-path li[data-now]')).toContainText('onde trabalho hoje');
+  });
+
+  test('metadados e dados estruturados falam dos serviços', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    expect(html).toContain('<html lang="pt-BR"');
+    expect(html).toMatch(/<meta name="description" content="[^"]*automações[^"]+"/);
+    expect(html).toMatch(/<meta property="og:image" content="[^"]+\/og\.png"/);
+    expect(html).toContain('"@type":"Person"');
+    expect(html.match(/"@type":"Service"/g)?.length).toBeGreaterThanOrEqual(services.length);
+    for (const file of ['/og.png', '/og-jogo.png']) expect((await request.get(file)).ok(), file).toBe(true);
+  });
+
+  test('copiar e-mail', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/#contato');
+    await page.getByRole('button', { name: 'Copiar e-mail' }).click();
+    await expect(page.getByText('E-mail copiado.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(person.email);
+  });
+});
+
+test.describe('landing e jogo', () => {
+  test('ir para o jogo e voltar para o perfil', async ({ page, isMobile }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Jogar minha história' }).first().click();
+    await expect(page).toHaveURL(/\/jogo$/);
+    await page.waitForFunction(() => !document.documentElement.dataset.boot);
+    expect((await htmlData(page)).mode).toBe('stage');
+    if (isMobile) await page.getByRole('button', { name: /mapa/ }).click();
+    await page.getByRole('link', { name: 'Perfil profissional' }).locator('visible=true').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(hero.title);
+  });
+
+  test('links antigos do jogo continuam levando a ele', async ({ page }) => {
+    for (const [from, to] of [
+      ['/#senai', /\/jogo#senai$/],
+      ['/#tecnologias', /\/jogo#grimorio$/],
+      ['/?modo=leitura', /\/jogo\?modo=leitura$/],
+    ] as const) {
+      await page.goto('about:blank');
+      await page.goto(from);
+      await expect(page, from).toHaveURL(to);
+    }
+  });
+
+  test('âncoras estranhas não quebram a página nem vão para o jogo', async ({ page }) => {
+    for (const from of ['/#%', '/#constructor', '/#__proto__']) {
+      await page.goto('about:blank');
+      await page.goto(from);
+      expect(new URL(page.url()).pathname, from).toBe('/');
+      expect((await htmlData(page)).motion, from).toBe('full');
+    }
+  });
+
+  test('as âncoras da landing ficam nela, também as antigas em inglês', async ({ page }) => {
+    for (const [from, id] of [
+      ['/#contato', 'contato'],
+      ['/#projetos', 'projetos'],
+      ['/#experience', 'experiencia'],
+    ]) {
+      await page.goto('about:blank');
+      await page.goto(from);
+      await expect(page, from).toHaveURL(new RegExp(`/#${id}$`));
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+  });
+});
+
+test.describe('landing: projetos', () => {
+  test('seis por página, com anterior, próxima e números', async ({ page }) => {
+    await page.goto('/#projetos');
+    const pager = page.getByRole('navigation', { name: 'Páginas de projetos' });
+    await expect(visibleProjects(page)).toHaveCount(6);
+    await expect(pager.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    const first = await visibleProjects(page).first().innerText();
+
+    await pager.getByRole('button', { name: 'Próxima' }).click();
+    await expect(pager.getByRole('button', { name: 'Página 2' })).toHaveAttribute('aria-current', 'page');
+    expect(await visibleProjects(page).first().innerText()).not.toBe(first);
+
+    await pager.getByRole('button', { name: 'Página 3' }).click();
+    await expect(visibleProjects(page)).toHaveCount(2);
+    await expect(pager.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+    await expect(pager.getByRole('status')).toHaveText('Página 3 de 3');
+  });
+
+  test('pelo teclado, chegar à última página não perde o foco', async ({ page }) => {
+    await page.goto('/#projetos');
+    const next = page.getByRole('button', { name: 'Próxima' });
+    await next.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Enter');
+    await expect(page.getByRole('navigation', { name: 'Páginas de projetos' }).getByRole('status')).toHaveText('Página 3 de 3');
+    await expect(next).toBeFocused();
+  });
+});
+
+test.describe('landing sem JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('tudo visível: a lista inteira de projetos, sem paginação nem botões mortos', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(visibleProjects(page)).toHaveCount(14);
+    await expect(page.locator('[data-js-only]:visible')).toHaveCount(0);
+    await page.goto('/nao-existe');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: /Samuel/ })).toBeVisible();
+  });
+});
+
+test.describe('landing: pixel art que aparece e some', () => {
+  const guests = (page: Page) => page.locator('[data-guest]');
+
+  test('aparece, respeita o limite e some', async ({ page, isMobile }) => {
+    await page.clock.install();
+    await page.goto('/');
+    const seen = new Set<string>();
+    let most = 0;
+    let emptied = false;
+    for (let i = 0; i < 90; i++) {
+      await page.clock.runFor(500);
+      const names = await guests(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.guest!));
+      // Quem aparece fica dentro do lugar reservado (e outro teste garante que ele está vazio).
+      const outside = await guests(page).evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const [a, b] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
+            return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
+          })
+          .map((el) => (el as HTMLElement).dataset.guest),
+      );
+      expect(outside).toEqual([]);
+      names.forEach((name) => seen.add(name));
+      most = Math.max(most, names.length);
+      if (seen.size && !names.length) emptied = true;
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(isMobile ? 1 : 2);
+    expect(emptied).toBe(true);
+  });
+
+  test('mudar a largura tira quem está na tela', async ({ page, isMobile }) => {
+    await page.clock.install();
+    await page.goto('/');
+    for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
+    await expect(guests(page)).not.toHaveCount(0);
+    await page.setViewportSize({ width: isMobile ? 800 : 820, height: 900 });
+    await expect(guests(page)).toHaveCount(0);
+  });
+
+  test('a foto vira o mago e volta', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    const portrait = page.locator('[data-portrait]');
+    await expect(portrait).toHaveAttribute('data-portrait', 'photo');
+    const reach = async (state: string) => {
+      for (let i = 0; i < 60; i++) {
+        if ((await portrait.getAttribute('data-portrait')) === state) return true;
+        await page.clock.runFor(250);
+      }
+      return false;
+    };
+    expect(await reach('between')).toBe(true);
+    expect(await page.locator('.l-photo').evaluate((el) => getComputedStyle(el).maskImage)).toContain('svg');
+    expect(await reach('mage')).toBe(true);
+    expect(await reach('photo')).toBe(true);
+  });
+
+  test('pausar tira tudo da tela na hora e vale também no jogo', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
+    await expect(guests(page)).not.toHaveCount(0);
+    await page.getByRole('button', { name: 'Pausar animações' }).evaluate((button: HTMLElement) => button.click());
+    await expect(guests(page)).toHaveCount(0);
+    await page.clock.runFor(30_000);
+    await expect(guests(page)).toHaveCount(0);
+    await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
+    await page.goto('/jogo');
+    expect((await htmlData(page)).motion).toBe('reduced');
+  });
+
+  test('nenhum lugar reservado encosta em texto, link, botão ou foto', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of isMobile ? [360, 390, 760] : [900, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const hits = await page.evaluate(() => {
+        const spots = [...document.querySelectorAll('[data-spot]')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+        const things: { name: string; box: DOMRect }[] = [...document.querySelectorAll('a, button, img')].map((el) => ({
+          name: el.textContent || el.tagName,
+          box: el.getBoundingClientRect(),
+        }));
+        const walker = document.createTreeWalker(document.querySelector('.l-page')!, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          for (const box of range.getClientRects()) things.push({ name: walker.currentNode.textContent!, box });
+        }
+        const touching = (a: DOMRect, b: DOMRect) =>
+          b.width > 1 && b.height > 1 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        return { spots: spots.length, hits: things.filter(({ box }) => spots.some((spot) => touching(spot, box))).map(({ name }) => name) };
+      });
+      expect(hits.spots, `${width}px`).toBeGreaterThan(3);
+      expect(hits.hits, `${width}px`).toEqual([]);
+    }
+  });
+});
+
+test.describe('landing com movimento reduzido', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('nada se mexe', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await page.clock.runFor(40_000);
+    await expect(page.locator('[data-guest]')).toHaveCount(0);
+    await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+});
+
+test('endereço desconhecido: 404 em português, com saída', async ({ page }) => {
+  const response = await page.goto('/nao-existe');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
+  await expect(page.getByRole('link', { name: 'Ir para o início' })).toHaveAttribute('href', '/');
+});
+
+test('axe: landing sem violações sérias', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const found = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+});
+
+test('sem rolagem lateral', async ({ page, isMobile }) => {
+  for (const width of isMobile ? [320, 360, 390] : [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+  }
+});

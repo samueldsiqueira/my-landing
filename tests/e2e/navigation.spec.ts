@@ -25,7 +25,7 @@ test.describe('jornada (desktop)', () => {
     await settle(page);
     await page.keyboard.press('ArrowUp');
     await waitScene(page, 'inicio');
-    await expect(page).toHaveURL(/\/\?qa=1$/);
+    await expect(page).toHaveURL(/\/jogo\?qa=1$/);
   });
 
   test('um gesto de trackpad (com inércia) avança exatamente uma etapa', async ({ page }) => {
@@ -94,7 +94,7 @@ test.describe('jornada (desktop)', () => {
   test('links profundos, aliases antigos e em português e hashchange', async ({ page }) => {
     await openStage(page, '#senai');
     expect(await currentScene(page)).toBe('senai');
-    await page.goto('/?qa=1#contact');
+    await page.goto('/jogo?qa=1#contact');
     await page.reload();
     await page.waitForFunction(() => !document.documentElement.dataset.boot);
     expect(await currentScene(page)).toBe('contato');
@@ -131,6 +131,15 @@ test.describe('jornada (desktop)', () => {
     await page.locator('nav[aria-label="Mapa da jornada"] a', { hasText: 'Início' }).click();
     await waitScene(page, 'inicio');
     expect((await htmlData(page)).travel).toBe('warp');
+  });
+
+  test('em telas largas estreitas, a barra de opções não encosta na ficha', async ({ page }) => {
+    for (const width of [760, 800, 860]) {
+      await page.setViewportSize({ width, height: 600 });
+      await openStage(page, '#senai');
+      const [card, tools] = await Promise.all([page.locator('.g-card').boundingBox(), page.locator('.g-tools').boundingBox()]);
+      expect(tools!.x, `${width}px`).toBeGreaterThanOrEqual(card!.x + card!.width);
+    }
   });
 
   test('Tab nunca alcança elementos de etapas ocultas', async ({ page }) => {

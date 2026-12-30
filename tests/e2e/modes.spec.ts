@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { htmlData, openStage, sceneIds, settle, waitScene } from './helpers';
 
 test('modo leitura: todas as etapas visíveis, página rolável, sem interface de jogo', async ({ page }) => {
-  await page.goto('/?modo=leitura');
+  await page.goto('/jogo?modo=leitura');
   expect((await htmlData(page)).mode).toBe('read');
   for (const id of sceneIds) await expect(page.locator(`#${id}`)).toBeVisible();
   const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight * 3);
@@ -15,7 +15,7 @@ test('modo leitura: todas as etapas visíveis, página rolável, sem interface d
 test.describe('sem JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('o documento continua completo e legível', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/jogo');
     for (const id of sceneIds) await expect(page.locator(`#${id}`)).toBeVisible();
     await expect(page.locator('h1')).toHaveAccessibleName("Samuel D' Siqueira");
   });

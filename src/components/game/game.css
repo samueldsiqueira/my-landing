@@ -847,6 +847,19 @@ html[data-mode='stage'][data-motion='full'][data-travel='warp'] .g-hero {
   grid-row: span 2;
 }
 
+/* No limite da tela larga, a barra de opções (três itens) encostaria na ficha. */
+@media (min-width: 760px) and (max-width: 859px) and (min-aspect-ratio: 5/4) and (min-height: 501px) {
+  .g-tools.g-tools {
+    right: 8px;
+    gap: 10px;
+    padding: 4px 8px;
+  }
+
+  .g-card .g-xpbar.g-xpbar {
+    width: 48px;
+  }
+}
+
 /* Tela larga mas estreita (tablet deitado, notebook pequeno): os sete atributos não cabem numa
    linha ao lado da janela da missão; duas linhas equilibradas (4 + 3) em vez de 6 + 1. */
 @media (min-width: 760px) and (max-width: 1279px) and (min-aspect-ratio: 5/4) {
@@ -1058,6 +1071,10 @@ html[data-mode='stage'][data-motion='full'] .scene[data-leaving] .scene-scroll {
 
 .g-meta strong {
   color: var(--ui-ink);
+}
+
+.g-role {
+  font-size: 13px;
 }
 
 .g-badge {

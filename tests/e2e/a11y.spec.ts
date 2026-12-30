@@ -19,7 +19,10 @@ for (const id of sceneIds) {
 }
 
 test('axe: modo leitura sem violações sérias', async ({ page }) => {
-  await page.goto('/?modo=leitura');
+  await page.goto('/jogo?modo=leitura');
+  // Seções fora da tela não são desenhadas (content-visibility: auto) e o axe mediria o contraste
+  // contra a caixa de outra seção, sobreposta no layout provisório.
+  await page.addStyleTag({ content: '.scene { content-visibility: visible !important; }' });
   const results = await new AxeBuilder({ page }).analyze();
   const found = serious(results.violations);
   expect(found.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);

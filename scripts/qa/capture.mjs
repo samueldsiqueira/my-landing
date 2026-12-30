@@ -60,7 +60,7 @@ for (const vpName of vps) {
   const query = `?qa=1${read ? '&modo=leitura' : ''}`;
 
   if (read) {
-    await page.goto(`${base}/${query}`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/jogo${query}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     // content-visibility: auto não renderiza as seções fora da tela, nem na captura inteira.
     await page.addStyleTag({ content: '.scene { content-visibility: visible !important; }' });
@@ -71,7 +71,7 @@ for (const vpName of vps) {
 
   for (const scene of scenes) {
     const start = args.from ?? scene;
-    await page.goto(`${base}/${query}#${start}`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/jogo${query}#${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => window.__stage, null, { timeout: 10000 });
 

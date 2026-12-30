@@ -52,6 +52,35 @@ async function api<T>(path: string, auth: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+/** Projetos para esconder sem escrever o nome deles neste repositório, que é público. */
+const hiddenByEnv = () =>
+  (process.env.VERCEL_HIDDEN_PROJECTS ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+interface ProjectsPage {
+  projects?: ApiProject[];
+  /** `next` é um instante (número) ou um token de continuação (texto); null na última página. */
+  pagination?: { next?: number | string | null };
+}
+
+/** Todos os projetos da conta, página por página (a API devolve no máximo 100 por vez). */
+export async function listProjects(auth: string): Promise<ApiProject[]> {
+  const found = new Map<string, ApiProject>();
+  let cursor = '';
+  for (;;) {
+    const { projects = [], pagination } = await api<ProjectsPage>(`/v9/projects?limit=100${cursor}`, auth);
+    const before = found.size;
+    for (const project of projects) found.set(project.id, project);
+    const next = pagination?.next;
+    // Página sem projeto novo: a API está se repetindo, então não há o que buscar.
+    if (next === null || next === undefined || found.size === before) return [...found.values()];
+    cursor = typeof next === 'number' ? `&until=${next}` : `&from=${encodeURIComponent(next)}`;
+  }
+}
+
+/** Endereço no ar, ou null se o projeto nunca foi publicado em produção. */
 const productionUrl = async (project: ApiProject, auth: string) => {
   const alias = project.targets?.production?.alias?.[0];
   if (alias) return `https://${alias}`;
@@ -61,8 +90,9 @@ const productionUrl = async (project: ApiProject, auth: string) => {
       auth,
     );
     if (deployments?.[0]?.url) return `https://${deployments[0].url}`;
+    if (!project.targets?.production?.url) return null;
   } catch {
-    // Sem deployment de produção: usa o domínio padrão abaixo.
+    // Não deu para saber: usa o que a lista trouxe ou o domínio padrão, abaixo.
   }
   if (project.targets?.production?.url) return `https://${project.targets.production.url}`;
   return `https://${project.name}.vercel.app`;
@@ -165,6 +195,8 @@ const fixtureProjects = (): Project[] => {
       ['#0f2f2a', '#eef6f2', '#19a37a'],
     ),
     project('relatorios-automaticos', 'Relatórios automáticos de produção', null, null, false, null),
+    // Completam mais de uma página do mural da landing (6 por página).
+    ...Array.from({ length: 9 }, (_, i) => project(`exemplo-${i + 1}`, `Projeto de exemplo ${i + 1}`, null, 'nextjs', false, null)),
   ];
 };
 
@@ -175,15 +207,16 @@ export async function getProjects(): Promise<ProjectsResult> {
   if (!auth) return { status: 'unconfigured', projects: [] };
 
   try {
-    const { projects = [] } = await api<{ projects?: ApiProject[] }>('/v9/projects?limit=100', auth);
+    const projects = await listProjects(auth);
     const visible = projects.filter(
-      (project) => !excludedProjects.includes(project.name) && !projectOverrides[project.name]?.hidden,
+      (project) => ![...excludedProjects, ...hiddenByEnv()].includes(project.name) && !projectOverrides[project.name]?.hidden,
     );
 
     const resolved = await Promise.all(
-      visible.map(async (project): Promise<Project & { order: number; updatedAt: number }> => {
+      visible.map(async (project): Promise<(Project & { order: number; updatedAt: number }) | null> => {
         const override = projectOverrides[project.name] ?? {};
         const url = await productionUrl(project, auth);
+        if (!url) return null;
         return {
           id: project.id,
           name: project.name,
@@ -199,10 +232,11 @@ export async function getProjects(): Promise<ProjectsResult> {
       }),
     );
 
-    resolved.sort((a, b) => a.order - b.order || b.updatedAt - a.updatedAt);
+    const online = resolved.filter((project) => project !== null);
+    online.sort((a, b) => a.order - b.order || b.updatedAt - a.updatedAt);
     return {
       status: 'ok',
-      projects: resolved.map((project) => ({
+      projects: online.map((project) => ({
         id: project.id,
         name: project.name,
         title: project.title,
@@ -215,6 +249,9 @@ export async function getProjects(): Promise<ProjectsResult> {
     };
   } catch (error) {
     console.error('Falha ao buscar projetos na Vercel:', error);
+    // Com o site no ar, a falha sobe: o Next mantém a última página boa em vez de trocá-la por uma
+    // sem projetos até a próxima hora. No build não há página anterior, e ele não pode quebrar por isso.
+    if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') throw error;
     return { status: 'error', projects: [] };
   }
 }
