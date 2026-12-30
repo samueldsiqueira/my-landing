@@ -18,3 +18,9 @@ export const projectOverrides: Record<string, ProjectOverride> = {};
 
 /** Projetos da conta que nunca aparecem (o próprio portfólio). */
 export const excludedProjects = ['my-landing'];
+
+/**
+ * O que nunca entra, pedido pelo Samuel: nada da Kenzie, nem os exercícios do curso.
+ * Vale para o nome do projeto, o endereço no ar e o repositório.
+ */
+export const excludedPatterns = [/kenzie/i, /^react-(entrega|atividade)-/i];
