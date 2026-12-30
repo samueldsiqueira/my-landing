@@ -285,7 +285,7 @@ html:not([data-motion]) [data-js-only] {
 }
 
 .l-mage {
-  background: url(/game/portrait.png) center bottom / 100% auto no-repeat;
+  background: url(/landing/mago.png) center bottom / 100% auto no-repeat;
   image-rendering: pixelated;
 }
 
@@ -738,15 +738,16 @@ html[data-motion] .l-projects[data-paged] {
 
 /* ---------------------------------------------------------------- convite para o jogo */
 .l-play {
-  --px: 3px;
+  --px: 2px;
 
   position: relative;
   display: grid;
   align-items: start;
-  min-height: 620px;
+  min-height: 700px;
   margin-top: var(--gap);
   padding: 24px var(--gutter);
   overflow: hidden;
+  background: #0a0c26;
 }
 
 .l-play-box {
@@ -761,7 +762,9 @@ html[data-motion] .l-projects[data-paged] {
 
 .l-root .l-play .l-play-box h2 {
   font-family: var(--font-pixel), monospace;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2.5rem, 4.6vw, 3.5rem);
+  font-weight: 400;
+  line-height: 0.95;
   letter-spacing: 0;
 }
 
@@ -769,75 +772,49 @@ html[data-motion] .l-projects[data-paged] {
   color: var(--mist);
 }
 
-.l-scene,
-.l-scene > span,
-.l-strip {
+/* A taverna do começo do jogo (scripts/pixel/play/invite.mjs), com o mago parado diante da tela. */
+.l-scene {
+  --shift: calc(70 * var(--px));
+
   position: absolute;
-  background-repeat: no-repeat;
+  inset: 0;
+  background: url(/landing/jogo.png) right calc(-1 * var(--shift)) bottom / calc(660 * var(--px)) auto no-repeat;
   image-rendering: pixelated;
 }
 
-.l-scene {
-  inset: 0;
-}
-
-.l-scene .l-scene-far {
-  inset: auto 0 calc(30 * var(--px));
-  height: calc(150 * var(--px));
-  background-repeat: repeat-x;
-  background-size: calc(320 * var(--px)) 100%;
-}
-
-.l-scene .l-scene-ground {
-  inset: auto 0 0;
-  height: calc(40 * var(--px));
-  background-repeat: repeat-x;
-  background-size: calc(160 * var(--px)) 100%;
-}
-
-.l-scene .l-scene-house {
-  right: calc(-14 * var(--px));
-  bottom: calc(34 * var(--px));
-  width: calc(76 * var(--px));
-  height: calc(70 * var(--px));
-  background-size: 100% 100%;
-}
-
-.l-scene .l-scene-hero {
-  right: calc(66 * var(--px));
-  bottom: calc(18 * var(--px));
-  width: calc(40 * var(--px));
-  height: calc(54 * var(--px));
+.l-scene-hero {
+  position: absolute;
+  right: calc(64 * var(--px) - var(--shift));
+  bottom: calc(32 * var(--px));
+  width: calc(80 * var(--px));
+  height: calc(64 * var(--px));
   overflow: hidden;
+  scale: -1 1;
 }
 
+/* A folha tem todos os quadros do mago; os oito primeiros são ele parado, respirando. */
 .l-strip {
+  position: absolute;
   inset: 0 auto 0 0;
-  background-size: 100% 100%;
+  width: 5500%;
+  background: url(/play/hero.png) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
 
-.l-scene-hero .l-strip {
-  width: 800%;
-}
-
-html[data-motion='full'] .l-scene-hero .l-strip {
-  animation: l-idle 1200ms steps(2) infinite;
+html[data-motion='full'] .l-strip {
+  animation: l-idle 1100ms steps(8) infinite;
 }
 
 @media (min-width: 900px) {
   .l-play {
-    --px: 4px;
+    --px: 3px;
 
     align-items: center;
-    min-height: 640px;
+    min-height: 660px;
   }
 
-  .l-scene .l-scene-house {
-    right: 6%;
-  }
-
-  .l-scene .l-scene-hero {
-    right: calc(6% + 84 * var(--px));
+  .l-scene {
+    --shift: 0px;
   }
 }
 
@@ -1110,7 +1087,7 @@ html[data-aim] {
 /* Folha do herói: 8 quadros, e parado são os dois primeiros. */
 @keyframes l-idle {
   to {
-    translate: -25% 0;
+    translate: calc(-100% * 8 / 55) 0;
   }
 }
 

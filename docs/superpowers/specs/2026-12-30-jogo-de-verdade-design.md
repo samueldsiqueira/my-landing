@@ -1,4 +1,4 @@
-# O jogo vira jogo: fase de prova (Indra)
+# O jogo vira jogo
 
 ## Por quê
 O Samuel achou que o jogo em `/jogo` precisava melhorar muito, nas animações e no estilo. A revisão confirmou:
@@ -15,9 +15,9 @@ O Samuel achou que o jogo em `/jogo` precisava melhorar muito, nas animações e
 2. Fliperama em linha, com a cara do fundo da landing: perderia o mago e os cenários.
 3. Só polir o atual: continuaria sem nada para jogar.
 
-Combinado com o Samuel: **uma fase primeiro**, para ele jogar e aprovar. As outras só depois.
+Combinado com o Samuel: **uma fase primeiro**, para ele jogar e aprovar. Ele aprovou a da Indra e pediu as outras.
 
-## A fase
+## A fase de prova: Indra
 Mundo de uns 1.800 px sem corte: vila ao amanhecer → ponte → praça da guilda (Indra, dia) → estrada dourada até
 a universidade. O céu, as montanhas e as nuvens mudam de cor conforme a pessoa anda.
 
@@ -32,7 +32,26 @@ a universidade. O céu, as montanhas e as nuvens mudam de cor conforme a pessoa 
 - Sem dependência nova. Arte gerada em código (`npm run sprites`), saída em `public/play`.
 - Texto que precisa ser lido fica no HTML, em fonte legível; no canvas, só placas curtas.
 - Movimento reduzido: sem tremor de tela, sem câmera lenta, menos partículas.
-- O `/jogo` publicado não muda enquanto a fase não for aprovada. A prova fica em `/jogo/previa`, fora do Google.
+
+## O jogo inteiro
+Decisões do Samuel depois da prova: dificuldade igual à da Indra, e a Pedra Negra como parada sem missão, só com o
+nome e os três temas que já estão na landing.
+
+| Lugar e hora | O que a pessoa faz | De onde vem |
+|---|---|---|
+| Taverna dos Jogadores, noite | junta 6 pedaços de código até o jogo ligar | achou o código do MMO num fórum e fez rodar |
+| Guilda do Suporte, dia | resolve 10 chamados | Indra |
+| Torre da Universidade, tarde | mantém duas chamas acesas de fev/2022 a jul/2024 | conciliou o curso com o suporte e o estágio |
+| Torres de Transmissão, noite | faz 3 formulários à mão e o robô aprende | TIM |
+| Santuário da Saúde, manhã | liga cada cristal ao par, até o coração bater | SENAI, integração na saúde |
+| Laboratório Virtual, dia | voa por 8 argolas num simulador | SENAI, 2026, educação |
+| Campo da Pedra Negra, fim de tarde | só passa; as três coisas se mexem | a startup |
+| Acampamento, pôr do sol | abre grimório, mural ou fogueira | tecnologias, projetos e contato |
+
+- **Mapa** com as oito paradas. Saltar é sempre por portal: o mago conjura, entra e sai no destino.
+- **Placar só com XP.** Nível e atributos do jogo antigo saíram: pediam leitura e não mudavam nada.
+- **Versão em texto** em `/jogo/texto`, pronta no servidor.
+- O jogo antigo saiu do repositório; continua no histórico do git.
 
 ## O que seria um fracasso
-Demorar para entender o que fazer; ser difícil no celular; prender um recrutador com pressa.
+Seis missões iguais com cenário trocado. Demorar para entender o que fazer; ser difícil no celular; prender um recrutador com pressa.

@@ -10,10 +10,12 @@ export class Input {
   held = new Set<Action>();
   private edge = new Map<Action, number>();
   locked = false;
+  /** Mapa aberto: as teclas são da página. */
+  muted = false;
   used = new Set<Action>();
 
   press(a: Action) {
-    if (this.locked) return;
+    if (this.locked || this.muted) return;
     if (!this.held.has(a)) this.edge.set(a, performance.now());
     this.held.add(a);
     this.used.add(a);
@@ -40,7 +42,7 @@ export class Input {
       // Com o foco em um botão ou link, espaço e Enter são dele.
       const el = document.activeElement;
       if (e.code === 'Space' && el instanceof HTMLElement && el.matches('button, a, summary, input')) return;
-      if (this.locked) return;
+      if (this.locked || this.muted) return;
       e.preventDefault();
       if (e.type === 'keyup') this.release(a);
       else if (!e.repeat) this.press(a);

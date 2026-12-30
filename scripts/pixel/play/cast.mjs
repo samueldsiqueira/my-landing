@@ -179,13 +179,27 @@ const bubble = (f) => {
   return p.outline(LINE);
 };
 
-/** Sol com halo pontilhado, um por hora do dia (120×120). */
-const SUN = { dawn: ['#fff3c0', '#ffd98a', '#ffb07a'], day: ['#ffffff', '#fffbe0', '#e4f6ff'], gold: ['#fffbe0', '#ffe28a', '#ffc070'] };
-const sun = (t) => {
+/** Lua cheia com crateras e um halo discreto. */
+const moon = () => {
   const p = new Pix(120, 120);
-  const r = t === 'day' ? 15 : 24;
+  for (let y = 0; y < 120; y++)
+    for (let x = 0; x < 120; x++) {
+      const d = Math.hypot(x + 0.5 - 60, y + 0.5 - 60);
+      const crater = [[54, 55, 4], [66, 62, 5], [58, 68, 3], [67, 51, 2.4]].some(([a, b, q]) => Math.hypot(x - a, y - b) < q);
+      if (d < 17) p.set(x, y, Math.hypot(x - 54, y - 54) > 20 ? '#a9b8dc' : crater ? '#c4cfe8' : '#f4f1e0');
+      else if (d < 44 && dither(x, y) < 0.34 * (1 - (d - 17) / 27) ** 1.6) p.set(x, y, '#7f9ad0');
+    }
+  return p;
+};
+
+/** Sol com halo pontilhado, um por hora do dia (120×120). */
+const SUN = { night: null, dawn: ['#fff3c0', '#ffd98a', '#ffb07a'], day: ['#ffffff', '#fffbe0', '#e4f6ff'], gold: ['#fffbe0', '#ffe28a', '#ffc070'], morning: ['#ffffff', '#fffbe0', '#fff2c4'], sunset: ['#fff3c0', '#ffce7a', '#ff9a72'] };
+const sun = (t) => {
+  if (t === 'night') return moon();
+  const p = new Pix(120, 120);
+  const r = t === 'day' ? 15 : t === 'morning' ? 18 : 24;
   // De dia o halo é curto: grande, o pontilhado branco virava ruído no azul.
-  const reach = t === 'day' ? 36 : 59;
+  const reach = t === 'day' || t === 'morning' ? 36 : 59;
   for (let y = 0; y < 120; y++)
     for (let x = 0; x < 120; x++) {
       const d = Math.hypot(x + 0.5 - 60, y + 0.5 - 60);

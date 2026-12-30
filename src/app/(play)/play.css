@@ -1,4 +1,4 @@
-/* Jogo novo: o mundo é o canvas; aqui ficam só o placar, as falas e os botões. */
+/* O mundo é o canvas; aqui ficam só o placar, as falas, o mapa e os botões. */
 *,
 *::before,
 *::after {
@@ -21,15 +21,18 @@
   --safe-x: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
-html,
 body {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
   background: #2b2468;
   color: #fff;
   font-family: var(--font-text), system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
+}
+
+/* O jogo ocupa a tela inteira e não rola; a versão em texto rola normalmente. */
+:is(html, body):has(.p-stage) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .p-stage {
@@ -113,11 +116,9 @@ body {
   background: var(--ink);
 }
 .p-face {
-  width: 44px;
-  height: 44px;
-  background: #7fa8d8 url('/play/hero.png') no-repeat;
-  background-size: calc(3440px * 1.4) auto;
-  background-position: calc(-20px * 1.4) calc(-12px * 1.4);
+  width: 48px;
+  height: 48px;
+  background: #7fa8d8 url('/play/face.png') center / 100% no-repeat;
   image-rendering: pixelated;
 }
 .p-id {
@@ -165,10 +166,17 @@ body {
 .p-slim {
   display: none;
 }
-svg.p-slim {
+.p-btn svg {
   width: 24px;
   fill: currentColor;
   shape-rendering: crispEdges;
+}
+.p-sound {
+  padding-inline: 11px;
+}
+.p-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .p-gold {
   background: var(--gold);
@@ -220,6 +228,18 @@ svg.p-slim {
   color: #d9cdf6;
   text-align: center;
 }
+/* Legenda do que está diante do mago, nos lugares sem missão */
+.p-caption {
+  max-width: 380px;
+  padding: 10px 20px 12px;
+  color: #fff;
+  font: 17px/1.35 var(--font-text);
+  text-align: center;
+}
+.p-caption .p-count {
+  color: var(--gold);
+  font-family: var(--font-pixel);
+}
 @keyframes p-drop {
   from {
     translate: 0 -130%;
@@ -251,7 +271,7 @@ svg.p-slim {
   display: none;
 }
 
-/* A fala fica no céu, e o mundo continua à vista embaixo. */
+/* Falas e painéis. */
 .p-card {
   position: absolute;
   z-index: 2;
@@ -269,6 +289,16 @@ svg.p-slim {
   touch-action: pan-y;
   animation: p-card 0.3s steps(5) both;
 }
+/* A fala da vitória fica embaixo, e o cenário sobe para continuar à vista (Game.makeRoom). */
+.p-say {
+  top: auto;
+  bottom: var(--safe-b);
+  width: min(760px, calc(100vw - 28px));
+}
+.p-say h2 {
+  display: inline-block;
+  vertical-align: middle;
+}
 @keyframes p-card {
   from {
     translate: -50% 40px;
@@ -280,7 +310,16 @@ svg.p-slim {
   color: #5426b8;
   font: 400 40px/1 var(--font-pixel);
 }
-.p-card ul {
+.p-badge {
+  display: inline-block;
+  margin: 0 0 8px 14px;
+  padding: 2px 12px 5px;
+  vertical-align: middle;
+  background: #1f7a4a;
+  color: #fff;
+  font: 20px/1.1 var(--font-pixel);
+}
+.p-tasks {
   display: grid;
   gap: 6px;
   margin-top: 14px;
@@ -288,7 +327,7 @@ svg.p-slim {
   font-size: 16px;
   list-style: square;
 }
-.p-card li::marker {
+.p-tasks li::marker {
   color: var(--violet);
 }
 .p-row {
@@ -301,6 +340,166 @@ svg.p-slim {
   padding-top: 10px;
   background: var(--paper);
   box-shadow: 0 24px 0 var(--paper);
+}
+
+/* Painéis do acampamento */
+.p-panel {
+  width: min(700px, calc(100vw - 28px));
+}
+:is(.p-panel, .t-page) .p-skills h3 {
+  margin: 14px 0 6px;
+  font: 400 22px/1.1 var(--font-pixel);
+}
+.p-panel ul {
+  padding: 0;
+  list-style: none;
+}
+.p-panel a:not(.p-btn) {
+  color: #5426b8;
+}
+.p-skills ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 16px;
+}
+.p-skills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.p-skills svg {
+  width: 18px;
+  height: 18px;
+  color: var(--violet);
+}
+.p-projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 18px;
+  margin-top: 6px;
+}
+.p-projects a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.p-channels {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 10px;
+  margin: 14px 0;
+}
+.p-channels li {
+  min-width: 0;
+}
+.p-channels [data-main] {
+  grid-column: 1 / -1;
+}
+.p-channels a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 60px;
+  padding: 8px 14px 10px;
+  background: #efe2c2;
+  box-shadow: inset 0 -4px 0 #d8c59a;
+  text-decoration: none;
+  line-height: 1.25;
+}
+.p-channels a:hover {
+  background: #f7ecd0;
+}
+.p-channels svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.p-channels b {
+  display: block;
+  font: 400 23px/1.05 var(--font-pixel);
+}
+.p-channels span span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.p-channels [data-main] a {
+  background: #1f7a4a;
+  box-shadow: inset 0 3px 0 #3fbf7a, inset 0 -5px 0 #12502f;
+  color: #fff;
+}
+.p-channels [data-main] a:hover {
+  background: #23884f;
+}
+.p-channels [data-main] b {
+  font-size: 30px;
+}
+.p-channels [data-main] span span {
+  font-size: 17px;
+}
+.p-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+
+/* O rodapé dos painéis fica à vista enquanto o resto rola. */
+.p-panel .p-row,
+.p-map .p-row {
+  box-shadow: 0 24px 0 var(--paper), 0 -3px 0 #e6d6ae;
+}
+
+/* Mapa: cada parada é um pedaço do próprio cenário */
+.p-map {
+  width: min(940px, calc(100vw - 28px));
+}
+.p-stops {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+.p-stops li {
+  container-type: inline-size;
+}
+.p-stops button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 4px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  font: 15px/1.3 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+.p-stops button:hover,
+.p-stops [aria-current] {
+  border-color: var(--violet);
+}
+.p-thumb {
+  height: 104px;
+  background-repeat: no-repeat;
+}
+.p-stop {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 10px 10px;
+}
+.p-stop b {
+  font: 400 22px/1 var(--font-pixel);
+}
+.p-stop em {
+  color: var(--gold);
+  font: 19px/1.1 var(--font-pixel);
 }
 
 /* Botões de toque: só em tela de dedo. */
@@ -392,7 +591,8 @@ svg.p-slim {
     grid-template: 'who nav' 'quest quest' / auto 1fr;
     gap: 8px;
   }
-  .p-id b {
+  .p-id b,
+  .p-bar .p-sound {
     display: none;
   }
   .p-who {
@@ -415,6 +615,40 @@ svg.p-slim {
   .p-card h2 {
     font-size: 34px;
   }
+  .p-map,
+  .p-panel {
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+  }
+  .p-stops {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .p-thumb {
+    height: 76px;
+  }
+  .p-channels {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .p-channels a {
+    min-height: 52px;
+  }
+}
+@media (min-width: 761px) {
+  .p-mapsound {
+    display: none;
+  }
+}
+/* Telas bem estreitas: o mago já está na cena, então o placar fica só com o XP. */
+@media (max-width: 440px) {
+  .p-face {
+    display: none;
+  }
+  .p-who {
+    min-height: 44px;
+    padding-left: 12px;
+  }
 }
 
 @media (max-height: 460px) {
@@ -425,8 +659,15 @@ svg.p-slim {
     top: calc(var(--safe-t) + 72px);
   }
   .p-card {
-    top: 76px;
-    max-height: calc(100dvh - 86px);
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    padding: 14px 20px 16px;
+  }
+  .p-say {
+    top: auto;
+  }
+  .p-thumb {
+    height: 64px;
   }
   .p-pad button {
     width: 64px;
@@ -434,10 +675,7 @@ svg.p-slim {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .p-quest,
-  .p-card,
-  .p-pad [data-hint] {
-    animation: none !important;
-  }
+/* Movimento reduzido: pelo sistema ou pela escolha feita na página inicial (Play.tsx) */
+[data-motion='reduced'] :is(.p-quest, .p-card, .p-pad [data-hint]) {
+  animation: none !important;
 }

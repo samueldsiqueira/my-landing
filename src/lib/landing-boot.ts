@@ -1,5 +1,6 @@
 import { scenes } from '@/content/profile';
-import { aliasMap } from './boot';
+
+const aliasMap = Object.fromEntries(scenes.flatMap(({ id, aliases }) => aliases.map((alias): [string, string] => [alias, id])));
 
 /** Âncoras que a landing também tem: estas ficam aqui em vez de seguir para o jogo. */
 const own: Record<string, string> = {

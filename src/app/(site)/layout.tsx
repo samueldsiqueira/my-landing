@@ -5,7 +5,7 @@ import { jsonLdHtml, personJsonLd, servicesJsonLd } from '@/lib/seo';
 import { person, siteUrl } from '@/content/profile';
 import './site.css';
 
-// Layout raiz da landing. O jogo tem o seu, em (jogo)/layout.tsx.
+// Layout raiz da landing. O jogo tem o seu, em (play)/layout.tsx.
 const title = `${person.name}: automação, integração de sistemas, sites e agentes de IA`;
 const description =
   'Desenvolvedor e Analista de Sistemas. Crio automações de processos, integrações entre sistemas, sites e sistemas web e agentes de IA. Fale comigo no WhatsApp.';

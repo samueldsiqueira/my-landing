@@ -34,6 +34,13 @@ export function noise(seed, w) {
 
 /** Horas do dia: paradas do céu (topo → horizonte), névoa e rampas das camadas distantes. */
 export const TIMES = {
+  night: {
+    sky: ['#0b0d2e', '#10143c', '#171c4e', '#1f2862', '#2a3878', '#38508e', '#4b6ca2', '#6188b0'],
+    haze: '#34508a',
+    rock: ['#1a2050', '#232c62', '#2e3b76', '#40528c'], snow: ['#5a72a8', '#86a0cc'],
+    hill: ['#141c42', '#1b2650', '#24345f'],
+    cloud: ['#1a2150', '#252f64', '#33417a', '#465890', '#5f74a8'],
+  },
   dawn: {
     sky: ['#2b2468', '#4a3288', '#7d459c', '#bd5f9d', '#ee8590', '#ffb183', '#ffd59a', '#ffeabf'],
     haze: '#f7a694',
@@ -54,6 +61,20 @@ export const TIMES = {
     rock: ['#6d5a9a', '#8b6fa6', '#b58bac', '#e0aca8'], snow: ['#f0c4b0', '#fff0cc'],
     hill: ['#6b7a62', '#87905f', '#aaa766'],
     cloud: ['#a97a9e', '#d99a94', '#ffbf8a', '#ffe0a0', '#fff7d4'],
+  },
+  morning: {
+    sky: ['#3a7fc8', '#5a9fdc', '#83bdea', '#aad6f2', '#cdeaf4', '#e6f6ee', '#fbf6da', '#ffefc4'],
+    haze: '#d8f0e4',
+    rock: ['#7fa6c8', '#98bcd6', '#b6d2e2', '#d4e6ea'], snow: ['#dcebf0', '#ffffff'],
+    hill: ['#6fb0a4', '#8cc6b0', '#aedcbe'],
+    cloud: ['#a8cde0', '#cfe6ee', '#eef8f4', '#fffdf2', '#ffffff'],
+  },
+  sunset: {
+    sky: ['#231a55', '#432a74', '#73398a', '#ac4c8c', '#de6684', '#fb8a72', '#ffb468', '#ffdc84'],
+    haze: '#e8808a',
+    rock: ['#3c2c68', '#54397c', '#76488a', '#a85f92'], snow: ['#c882a0', '#ffc0a4'],
+    hill: ['#35285e', '#493468', '#624070'],
+    cloud: ['#6a3a80', '#a44c88', '#e06c84', '#ff9f7c', '#ffd292'],
   },
 };
 
@@ -154,6 +175,9 @@ export function foliage(p, blobs, ramp, seed, { rim } = {}) {
 }
 
 export const LEAF = {
+  night: ['#0e1838', '#18294e', '#234064', '#386480', '#6d9aa6'],
+  morning: ['#1f6e62', '#2f9470', '#52b980', '#8edd98', '#daf7bc'],
+  sunset: ['#3a2342', '#66384e', '#9a4f50', '#d0744e', '#ffb46a'],
   dawn: ['#1f2f4a', '#2c4a58', '#3f6a5e', '#6b8f63', '#b7a96a'],
   day: ['#14503f', '#1f7146', '#35964b', '#66bb52', '#a9dc62'],
   gold: ['#4a3c2c', '#7a5a2c', '#ab7c2e', '#dba63c', '#ffd763'],

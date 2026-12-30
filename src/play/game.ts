@@ -1,94 +1,129 @@
-import { LEDGES, MAIN, PLAZA, SPRITE, STATIONS, TOWER_X, pixelText, pixelTextWidth, type Images, type StationId } from './art';
+import { LEDGES, REGIONS, SPRITE, WORLD_W, pixelText, pixelTextWidth, regionAt, type Assets, type PlaceId } from './art';
+import type { Facts } from './facts';
 import { Fx } from './fx';
-import { Hero, WORLD_END } from './hero';
+import { Hero } from './hero';
 import type { Input } from './input';
+import type { Hint, Place, Target } from './missions/place';
 import { Scenery } from './scenery';
 import type { Sound } from './sound';
-import { Ticket, type Kind } from './tickets';
+import { Trip } from './trip';
+import { createPlaces } from './world';
 
-export type Stage = 'walk' | 'mission' | 'won' | 'after' | 'end';
+export type Stage = 'walk' | 'mission' | 'won' | 'travel' | 'panel';
 export interface PlayState {
   stage: Stage;
+  place: PlaceId;
   done: number;
+  total: number;
+  /** Texto do placar no lugar de "3/6" (o mês, na universidade). */
+  note: string | null;
   xp: number;
-  /** Dica do momento: muda conforme o que a pessoa já fez. */
-  hint: 'move' | 'jump' | 'cast' | 'go' | null;
+  hint: Hint;
+  /** Nome da tecla de magia quando ela faz outra coisa: "Abrir", "Pegar". */
+  act: string | null;
+  /** O que está diante do mago, para a legenda em HTML. */
+  caption: string | null;
+  /** O próximo lugar ainda está carregando. */
+  waiting: boolean;
+  solved: PlaceId[];
+  panel: string | null;
 }
-export const TOTAL = 10;
 
-/** Ondas de chamados: uma para aprender, depois duas, três e quatro. */
-const WAVES: [StationId, Kind][][] = [
-  [['brasil', 'bug']],
-  [['latam', 'dialog'], ['eua', 'mail']],
-  [['europa', 'bug'], ['brasil', 'dialog'], ['latam', 'mail']],
-  [['eua', 'bug'], ['brasil', 'mail'], ['europa', 'dialog'], ['latam', 'bug']],
-];
 const STEP = 1 / 120;
 
-interface Bolt { x: number; y: number; vx: number; vy: number; t: number; target: Ticket | null }
+interface Bolt { x: number; y: number; vx: number; vy: number; t: number; target: Target | null }
 interface Coin { x: number; y: number; vx: number; vy: number; t: number; free: boolean; got?: boolean }
 
+/** O motor: câmera, magia, moedas, portal e desenho. O que acontece em cada lugar está em `missions/`. */
 export class Game {
   hero = new Hero();
   fx: Fx;
   scenery: Scenery;
-  tickets: Ticket[] = [];
+  places: Place[];
   bolts: Bolt[] = [];
   coins: Coin[] = [];
-  state: PlayState = { stage: 'walk', done: 0, xp: 0, hint: 'move' };
+  state: PlayState = { stage: 'walk', place: 'origem', done: 0, total: 0, note: null, xp: 0, hint: null, act: null, caption: null, waiting: false, solved: [], panel: null };
   view = { w: 480, h: 300, ground: 244 };
+  /** Onde o chão fica sem fala aberta, quanto ele subiu, e o tamanho de um pixel do mundo em CSS. */
+  private base = 244;
+  private lift = 0;
+  private liftTo = 0;
+  private px = 3;
   camX = 0;
-  private wave = 0;
-  private queue: [number, StationId, Kind][] = [];
-  private waveT = 0;
-  private glad: Record<string, number> = {};
-  private clock = 0;
+  clock = 0;
+  trip: Trip | null = null;
+  readonly reduced: boolean;
+  readonly facts: Facts;
+  private at = 0;
   private acc = 0;
   private freeze = 0;
   private slow = 0;
   private shake = 0;
   private cooldown = 0;
-  private combo = 0;
-  private comboT = 0;
   private wonT = 0;
   private ctx: CanvasRenderingContext2D;
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private img: Images,
-    private input: Input,
-    private sound: Sound,
-    private opt: { reduced: boolean; onState: (s: PlayState) => void },
+    private assets: Assets,
+    readonly input: Input,
+    readonly sound: Sound,
+    private opt: { reduced: boolean; facts: Facts; start: PlaceId; panel?: string; solved?: PlaceId[]; xp?: number; onState: (s: PlayState) => void },
   ) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.reduced = opt.reduced;
+    this.facts = opt.facts;
     this.fx = new Fx(opt.reduced ? 0.25 : 1);
-    this.scenery = new Scenery(img, opt.reduced);
-    this.reset();
+    this.scenery = new Scenery(assets.img, opt.reduced);
+    this.places = createPlaces(this);
+    this.reset(opt.start, opt.solved, opt.xp);
+    if (opt.panel) this.place.visit(opt.panel);
+    this.camX = this.goalX();
   }
 
-  reset() {
-    this.hero = new Hero();
-    this.tickets = [];
+  /** Começa a jornada em uma parada, com os lugares já feitos como estavam. */
+  reset(start: PlaceId = 'origem', solved: PlaceId[] = [], xp = 0) {
     this.bolts = [];
-    this.queue = [];
-    this.wave = 0;
-    this.combo = 0;
-    this.glad = {};
-    this.coins = [];
-    const arc = (x: number, y: number, n: number, w: number, h: number) => {
-      for (let i = 0; i < n; i++) this.coins.push({ x: x + (i * w) / (n - 1), y: y - Math.sin((i / (n - 1)) * Math.PI) * h, vx: 0, vy: 0, t: i * 0.12, free: false });
-    };
-    arc(304, -42, 3, 44, 5);
-    arc(376, -68, 3, 44, 5);
-    arc(560, -22, 5, 72, 20);
-    arc(1420, -22, 5, 110, 24);
-    this.camX = 0;
-    this.set({ stage: 'walk', done: 0, xp: 0, hint: 'move' });
+    this.coins = REGIONS.flatMap((r) =>
+      r.coins.flatMap(([x, y, n, w, h]) =>
+        Array.from({ length: n }, (_, i) => ({ x: x + (i * w) / Math.max(1, n - 1), y: y - Math.sin((i / Math.max(1, n - 1)) * Math.PI) * h, vx: 0, vy: 0, t: i * 0.12, free: false })),
+      ),
+    );
+    for (const p of this.places) {
+      p.reset();
+      if (solved.includes(p.r.id)) p.solve();
+    }
+    this.at = REGIONS.findIndex((r) => r.id === start);
+    this.hero = new Hero();
+    this.hero.x = REGIONS[this.at].entry;
+    this.camX = this.goalX();
+    this.set({ stage: 'walk', place: start, xp, hint: start === 'origem' ? 'move' : null, solved: this.solvedIds(), panel: null });
+    this.sync();
   }
 
-  private set(p: Partial<PlayState>) {
+  get place() {
+    return this.places[this.at];
+  }
+  private solvedIds() {
+    return this.places.filter((p) => p.total && p.solved).map((p) => p.r.id);
+  }
+
+  set(p: Partial<PlayState>) {
     this.state = { ...this.state, ...p };
     this.opt.onState(this.state);
+  }
+
+  /** Leva ao HTML o que mudou neste passo. Só avisa quando algo mudou de verdade. */
+  private sync() {
+    const p = this.place;
+    const free = this.state.stage === 'walk' || this.state.stage === 'mission';
+    const now: Partial<PlayState> = { place: p.r.id, done: p.done, total: p.total, note: p.note(), act: free ? p.near() : null, caption: this.state.stage === 'walk' ? p.caption() : null, waiting: this.waiting };
+    if ((Object.keys(now) as (keyof PlayState)[]).some((k) => this.state[k] !== now[k])) this.set(now);
+  }
+
+  sprite(name: string) {
+    const img = this.assets.img[name];
+    return img ? { img, ...SPRITE[name] } : null;
   }
 
   /** Dimensiona a tela em pixels do mundo; cada um vira um quadrado inteiro de pixels do aparelho. */
@@ -105,25 +140,69 @@ export class Game {
     this.canvas.style.height = `${(h * scale) / dpr}px`;
     this.ctx.imageSmoothingEnabled = false;
     // `band` é a faixa dos botões de toque: o chão sobe para os dedos não cobrirem o mago.
-    this.view = { w, h, ground: h - Math.max(portrait ? 70 : 46, Math.round((band * dpr) / scale)) };
+    this.base = h - Math.max(portrait ? 70 : 46, Math.round((band * dpr) / scale));
+    this.px = scale / dpr;
+    this.view = { w, h, ground: this.base - Math.round(this.lift) };
     this.camX = this.goalX();
     this.draw();
   }
 
+  /* ------------------------------------------------------------------ até onde o mundo já chegou */
+
+  private waiting = false;
+  private paused = false;
+
+  /** O pedaço do mundo já carregado em volta do mago. */
+  private loaded(): [number, number] {
+    let a = this.at;
+    let b = this.at;
+    while (a > 0 && this.assets.ready(a - 1)) a--;
+    while (b < REGIONS.length - 1 && this.assets.ready(b + 1)) b++;
+    return [REGIONS[a].x, REGIONS[b].end];
+  }
+
   private goalX() {
     const { w } = this.view;
-    const lead = this.state.stage === 'mission' ? 0 : this.hero.face * w * 0.07;
+    const { arena } = this.place.r;
+    const fight = this.state.stage === 'mission' || this.state.stage === 'won';
+    const lead = fight ? 0 : this.hero.face * w * 0.07;
     let x = this.hero.x - w * 0.46 + lead;
-    if (this.state.stage === 'mission') {
+    if (fight && arena) {
       const pad = 26;
-      const lo = PLAZA[0] - pad;
-      const hi = PLAZA[1] + pad - w;
+      const lo = arena[0] - pad;
+      const hi = arena[1] + pad - w;
       x = lo < hi ? Math.max(lo, Math.min(hi, x)) : (lo + hi) / 2;
     }
-    return Math.max(0, Math.min(MAIN.w - w, x));
+    // Na vitória a câmera mostra o que ficou pronto, sem perder o mago.
+    const { focus } = this.place;
+    if (this.state.stage === 'won' && focus !== null) x = Math.max(this.hero.x - w + 28, Math.min(this.hero.x - 28, focus - w / 2));
+    const [lo, hi] = this.loaded();
+    return Math.max(lo, Math.min(hi - w, x));
+  }
+
+  private bounds(): [number, number] {
+    const { arena } = this.place.r;
+    if (this.state.stage === 'mission' && arena) return [arena[0] + 8, arena[1] - 8];
+    const [lo, hi] = this.loaded();
+    return [lo ? lo + 60 : 18, hi === WORLD_W ? hi - 40 : hi - 60];
+  }
+
+  /** A fala ocupa `css` pixels embaixo: a câmera desce para o cenário caber inteiro acima dela. */
+  makeRoom(css: number) {
+    const { h } = this.view;
+    this.liftTo = css ? Math.max(0, Math.min(this.base - h * 0.45, css / this.px - (h - this.base))) : 0;
+    if (this.reduced) this.lift = this.liftTo;
+  }
+
+  /** Com o mapa aberto, o mundo para. */
+  pause(on: boolean) {
+    this.paused = on;
+    this.input.muted = on;
+    this.input.clear();
   }
 
   frame(ms: number) {
+    if (this.paused) return;
     this.acc = Math.min(0.06, this.acc + ms / 1000);
     while (this.acc >= STEP) {
       this.acc -= STEP;
@@ -141,28 +220,46 @@ export class Game {
     if (this.slow > 0) this.slow -= real;
     const dt = this.slow > 0 ? real * 0.3 : real;
     this.clock += dt;
-    const { hero, input, fx, state } = this;
+    const { hero, input, fx } = this;
 
-    const bounds: [number, number] = state.stage === 'mission' ? [PLAZA[0] + 8, PLAZA[1] - 8] : [18, WORLD_END];
-    hero.step(dt, input, fx, this.sound, bounds);
+    if (this.trip) this.travelStep(dt);
+    if (!this.place.steer(dt)) {
+      const [lo, hi] = this.bounds();
+      hero.step(dt, input, fx, this.sound, [lo, hi]);
+      // Chegou na beira do que já carregou: espera ali, com o portal girando.
+      this.waiting = this.trip ? this.trip.stuck : this.state.stage === 'walk' && ((hi < WORLD_W - 60 && hero.x >= hi - 1) || (lo > 60 && hero.x <= lo + 1));
+    }
     this.cast(dt);
-    this.mission(dt);
+    if (!this.trip) this.enter();
+    for (const p of this.places) if (p.seen(200)) p.step(dt);
+    if (this.state.stage === 'mission') this.place.play(dt);
+    if (this.state.stage === 'won') this.party(dt);
     this.stepCoins(dt);
     fx.step(dt);
-    const hour = this.scenery.hour(this.camX + this.view.w / 2);
-    this.scenery.step(dt, fx, this.camX, this.view.w, hour);
-    this.camX += (this.goalX() - this.camX) * (1 - Math.exp(-dt * (state.stage === 'mission' ? 5 : 6.5)));
+    if (!this.place.covers) this.scenery.step(dt, fx, this.camX, this.view.w, this.scenery.hour(this.camX + this.view.w / 2));
+    this.camX += (this.goalX() - this.camX) * (1 - Math.exp(-dt * (this.state.stage === 'mission' ? 5 : 6.5)));
+
+    this.lift += (this.liftTo - this.lift) * (1 - Math.exp(-dt * 9));
+    this.view.ground = this.base - Math.round(this.lift);
 
     // Dicas: somem quando a pessoa faz.
-    if (state.hint === 'move' && hero.x > 212) this.set({ hint: input.used.has('jump') ? null : 'jump' });
-    if (state.hint === 'jump' && (input.used.has('jump') || hero.x > 470)) this.set({ hint: null });
-    if (state.stage === 'after' && hero.x > TOWER_X + 118) {
-      this.set({ stage: 'end', hint: null });
-      input.clear();
-      hero.hidden = true;
-      fx.burst(TOWER_X + 128, -30, 40, ['#5ff2e2', '#d6fffa', '#9266f0', '#c4a4ff'], 170);
-      fx.ring(TOWER_X + 128, -30, 40, '#d6fffa');
-      this.sound.play('win');
+    const { hint } = this.state;
+    if (hint === 'move' && hero.x > REGIONS[0].entry + 44) this.set({ hint: input.used.has('jump') ? null : 'jump' });
+    if (hint === 'jump' && input.used.has('jump')) this.set({ hint: null });
+    if (hint === 'go' && this.state.stage === 'walk' && this.place.r.arena && hero.x > this.place.r.arena[1] + 60) this.set({ hint: null });
+    this.sync();
+  }
+
+  /** Percebe em que lugar o mago está, pede a arte do próximo e começa a missão quando ele entra na praça. */
+  private enter() {
+    const i = regionAt(this.hero.x);
+    if (i !== this.at && this.state.stage === 'walk') this.at = i;
+    for (const k of [this.at, this.at + 1, this.at - 1]) this.assets.want(k);
+    const { r, total, solved } = this.place;
+    if (this.state.stage !== 'walk' || !total || solved || !r.arena) return;
+    if (this.hero.x > r.arena[0] + 56 && this.hero.x < r.arena[1] - 30) {
+      this.set({ stage: 'mission', hint: this.place.hint });
+      this.place.start();
     }
   }
 
@@ -171,12 +268,17 @@ export class Game {
   private cast(dt: number) {
     const { hero, input } = this;
     this.cooldown -= dt;
-    if (!hero.cheer && hero.hurtT <= 0 && this.cooldown <= 0 && (input.take('cast') || input.held.has('cast'))) {
+    const free = !hero.pose && hero.hurtT <= 0 && this.cooldown <= 0 && !input.locked;
+    if (free && this.place.near()) {
+      if (input.take('cast')) {
+        this.cooldown = 0.35;
+        this.place.act();
+      }
+    } else if (free && (input.take('cast') || input.held.has('cast'))) {
       this.cooldown = 0.27;
       const target = this.aim();
       if (target) {
-        const side = Math.sign(target.x - hero.x) || hero.face;
-        hero.face = side;
+        hero.face = Math.sign(target.x - hero.x) || hero.face;
         target.aimed++;
       }
       hero.castT = 0.3;
@@ -185,6 +287,8 @@ export class Game {
       this.fx.burst(x, y, 8, ['#d6fffa', '#5ff2e2', '#ffffff'], 90, { g: 0, life: 0.3 });
       this.sound.play('cast');
     }
+    if (!this.bolts.length) return;
+    const targets = this.place.targets();
     for (const b of this.bolts) {
       b.t += dt;
       const g = b.target;
@@ -199,11 +303,11 @@ export class Game {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (Math.random() < dt * 90) this.fx.bit({ x: b.x, y: b.y, vx: -b.vx * 0.06, vy: -b.vy * 0.06, drag: 2, life: 0.34, size: 3, color: Math.random() < 0.5 ? '#5ff2e2' : '#c4a4ff' });
-      const hit = this.tickets.find((t) => t.ready && !t.dead && Math.hypot(t.x - b.x, t.cy - b.y) < 15);
+      const hit = targets.find((t) => t.ready && !t.dead && Math.hypot(t.x - b.x, t.cy - b.y) < 15);
       if (hit) {
         b.t = 9;
         if (b.target) b.target.aimed--;
-        this.damage(hit);
+        this.place.hit(hit);
       } else if (b.t > (g && !g.dead ? 1.6 : 0.55) || b.y > 0) {
         if (g) g.aimed--;
         b.t = 9;
@@ -215,148 +319,128 @@ export class Game {
 
   /** O alvo mais perto, com preferência para quem está na frente e ainda não tem magia a caminho. */
   private aim() {
-    let best: Ticket | null = null;
-    let score = 330;
-    for (const t of this.tickets) {
+    let best: Target | null = null;
+    let score = this.place.reach;
+    for (const t of this.place.targets()) {
+      if (t.dead) continue;
       const dx = t.x - this.hero.x;
-      const d = Math.hypot(dx, t.cy - (this.hero.y - 24)) + (Math.sign(dx) !== this.hero.face ? 60 : 0) + Math.max(0, t.aimed + 1 - t.hp) * 160;
+      const d = Math.hypot(dx, t.cy - (this.hero.y - 24)) + (Math.sign(dx) !== this.hero.face ? this.place.reach * 0.18 : 0) + Math.max(0, t.aimed + 1 - t.hp) * this.place.reach * 0.5;
       if (d < score) [best, score] = [t, d];
     }
     return best;
   }
 
-  private damage(t: Ticket) {
-    t.hp--;
-    t.flash = 0.09;
-    t.vx += Math.sign(t.x - this.hero.x) * 90;
-    if (t.hp > 0) {
-      this.fx.burst(t.x, t.cy, 9, ['#ffffff', '#5ff2e2'], 120);
-      this.sound.play('hit');
-      return;
-    }
-    this.resolve(t);
+  /* ------------------------------------------------------------------ o que as missões pedem ao motor */
+
+  /** Tremor curto da tela. */
+  jolt(k = 1, stop = 0) {
+    if (this.reduced) return;
+    this.shake = k;
+    this.freeze = stop;
+  }
+  /** Solta orbes de XP que voam até o mago. */
+  reward(x: number, y: number, n = 3) {
+    for (let i = 0; i < n; i++) this.coins.push({ x, y, vx: (i - (n - 1) / 2) * 70, vy: -140 - Math.random() * 50, t: 0, free: true });
   }
 
-  private resolve(t: Ticket) {
-    t.pop(this.fx);
-    this.combo = this.comboT > 0 ? this.combo + 1 : 1;
-    this.comboT = 2.4;
-    this.glad[t.from] = 2.2;
-    const done = this.state.done + 1;
-    this.set({ done, hint: null });
-    // Curto de propósito: a região já responde no guichê, e texto longo cobria a placa e o rosto dela.
-    this.fx.popup(t.x, t.cy - 14, this.combo > 1 ? `X${this.combo}` : 'RESOLVIDO', this.combo > 1 ? '#ffe06a' : '#ffffff');
-    for (let i = 0; i < 3; i++) this.coins.push({ x: t.x, y: t.cy, vx: (i - 1) * 70, vy: -140 - Math.random() * 50, t: 0, free: true });
-    this.sound.play('pop', this.combo);
-    if (!this.opt.reduced) {
-      this.shake = 1;
-      this.freeze = 0.035;
-    }
-    if (done >= TOTAL) {
-      this.tickets = [];
-      this.win();
-    }
-  }
-
-  /* ------------------------------------------------------------------ missão */
-
-  private mission(dt: number) {
-    const { hero, state } = this;
-    this.comboT -= dt;
-    for (const k in this.glad) this.glad[k] = Math.max(0, this.glad[k] - dt);
-    if (state.stage === 'walk' && hero.x > PLAZA[0] + 56) {
-      this.set({ stage: 'mission', hint: 'cast' });
-      this.wave = 0;
-      this.launch(0.7);
-    }
-    if (state.stage === 'won') {
-      this.wonT += dt;
-      if (Math.random() < dt * 9) {
-        const x = this.camX + Math.random() * this.view.w;
-        const y = -90 - Math.random() * 90;
-        this.fx.burst(x, y, 16, [['#ffcf55', '#fff3b8'], ['#5ff2e2', '#d6fffa'], ['#ff8fb0', '#ffd0e0'], ['#9266f0', '#c4a4ff']][Math.floor(Math.random() * 4)], 120);
-      }
-      return;
-    }
-    if (state.stage !== 'mission') return;
-    this.waveT += dt;
-    for (const q of this.queue) q[0] -= dt;
-    for (const [, from, kind] of this.queue.filter((q) => q[0] <= 0)) {
-      this.tickets.push(new Ticket(kind, from));
-      const s = STATIONS.find((v) => v.id === from)!;
-      this.fx.burst(s.x, -s.y - 30, 12, ['#ff7a78', '#ffffff'], 100);
-      this.sound.play('alert');
-    }
-    this.queue = this.queue.filter((q) => q[0] > 0);
-    for (const t of [...this.tickets]) {
-      t.step(dt, hero.x, hero.y);
-      if (t.dead || !t.ready) continue;
-      const dx = Math.abs(t.x - hero.x);
-      const dy = t.cy - (hero.y - 20);
-      if (dx < 19 && Math.abs(dy) < 28) {
-        // Cair em cima também resolve.
-        if (hero.vy > 60 && hero.y - 4 < t.cy) {
-          hero.vy = -230;
-          t.hp = 1;
-          this.damage(t);
-        } else if (hero.hurt(t.x, this.fx, this.sound)) {
-          this.combo = 0;
-          if (!this.opt.reduced) this.shake = 1.6;
-        }
-      }
-    }
-    this.tickets = this.tickets.filter((t) => !t.dead);
-    if (!this.queue.length && this.wave < WAVES.length - 1 && (!this.tickets.length || this.waveT > 7)) {
-      this.wave++;
-      this.launch(0.45);
-    }
-  }
-
-  private launch(delay: number) {
-    this.waveT = 0;
-    this.queue.push(...WAVES[this.wave].map(([from, kind], i): [number, StationId, Kind] => [delay + i * 0.42, from, kind]));
-  }
-
-  private win() {
+  /** A última parte foi feita: comemora e chama a fala final. */
+  win(pose: Hero['pose'] = 'win') {
     this.wonT = 0;
-    this.queue = [];
-    this.set({ stage: 'won', hint: null });
-    this.hero.cheer = true;
+    this.bolts = [];
+    this.place.done = this.place.total;
+    this.place.solved = true;
+    this.hero.pose = pose;
     this.input.clear();
     this.input.locked = true;
-    if (!this.opt.reduced) this.slow = 0.55;
-    for (const s of STATIONS) this.glad[s.id] = 99;
+    if (!this.reduced) this.slow = 0.55;
+    this.set({ stage: 'won', hint: null, solved: this.solvedIds() });
     this.sound.play('win');
   }
 
-  /** Pular: uma magia só resolve tudo e a fala final aparece do mesmo jeito. */
+  private party(dt: number) {
+    this.wonT += dt;
+    if (Math.random() > dt * 9) return;
+    const x = this.camX + Math.random() * this.view.w;
+    const y = -90 - Math.random() * 90;
+    this.fx.burst(x, y, 16, [['#ffcf55', '#fff3b8'], ['#5ff2e2', '#d6fffa'], ['#ff8fb0', '#ffd0e0'], ['#9266f0', '#c4a4ff']][Math.floor(Math.random() * 4)], 120);
+  }
+
+  /** Pular a fase: uma magia só resolve tudo, e a fala final aparece do mesmo jeito. */
   skip() {
+    const { place, hero } = this;
     const { stage } = this.state;
-    if (stage !== 'walk' && stage !== 'mission') return;
-    const hero = this.hero;
-    if (hero.x < PLAZA[0] + 60) {
-      hero.x = 1010;
-      hero.y = -31;
+    if ((stage !== 'walk' && stage !== 'mission') || !place.total || place.solved) return;
+    if (stage === 'walk') {
+      [hero.x, hero.y] = place.r.spot;
       hero.vx = 0;
       hero.vy = 0;
       this.state.stage = 'mission';
       this.camX = this.goalX();
     }
-    for (const t of this.tickets) t.pop(this.fx);
-    this.tickets = [];
+    place.solve();
     this.fx.ring(hero.x, hero.y - 24, 120, '#d6fffa');
     this.fx.burst(hero.x, hero.y - 24, 60, ['#5ff2e2', '#d6fffa', '#c4a4ff', '#ffffff'], 260);
-    this.set({ done: TOTAL });
-    this.win();
+    this.win(place.pose);
   }
 
-  /** Fecha a fala final e libera o caminho até a universidade. */
+  /** Fecha a fala final (ou um painel) e libera o caminho. */
   proceed() {
-    this.hero.cheer = false;
+    this.hero.pose = null;
+    this.cooldown = 0;
     this.input.locked = false;
     this.input.clear();
-    this.glad = {};
-    this.set({ stage: 'after', hint: 'go' });
+    if (this.state.stage === 'won') this.place.leave();
+    this.set({ stage: 'walk', hint: this.state.stage === 'won' ? 'go' : null, panel: null });
+  }
+
+  /** Abre um painel em HTML: grimório, mural ou contato. */
+  open(panel: string) {
+    this.input.clear();
+    this.input.locked = true;
+    this.set({ stage: 'panel', panel, hint: null });
+    this.sound.play('orb');
+  }
+
+  /* ------------------------------------------------------------------ portal */
+
+  /** Abre um portal na frente do mago e o leva até outra parada. `fresh` recomeça a jornada. */
+  travel(to: PlaceId, fresh = false) {
+    if (this.trip) return;
+    if (this.state.stage === 'mission') this.place.reset();
+    if (this.state.stage === 'won') this.place.leave();
+    this.hero.pose = null;
+    this.input.clear();
+    this.input.locked = true;
+    this.bolts = [];
+    this.set({ stage: 'travel', hint: null, panel: null });
+    this.trip = new Trip(this, REGIONS.findIndex((r) => r.id === to), fresh);
+    this.sound.play('cast');
+  }
+
+  private travelStep(dt: number) {
+    const trip = this.trip!;
+    for (const k of [trip.to, trip.to - 1, trip.to + 1]) this.assets.want(k);
+    const ready = [trip.to, trip.to - 1, trip.to + 1].every((k) => !REGIONS[k] || this.assets.ready(k));
+    const step = trip.step(dt, ready);
+    if (step === 'arrive') {
+      if (trip.fresh) {
+        const { x } = this.hero;
+        this.reset(REGIONS[trip.to].id);
+        this.hero.hidden = true;
+        this.hero.x = x;
+        this.state.stage = 'travel';
+      }
+      this.at = trip.to;
+      this.hero.x = trip.land();
+      this.hero.y = 0;
+      this.camX = this.goalX();
+    }
+    if (step === 'done') {
+      this.trip = null;
+      this.input.locked = false;
+      this.input.clear();
+      this.set({ stage: 'walk', hint: this.at === 0 ? 'move' : null });
+    }
   }
 
   private stepCoins(dt: number) {
@@ -366,7 +450,7 @@ export class Game {
       c.t += dt;
       const dx = hero.x - c.x;
       const dy = hero.y - 22 - c.y;
-      const d = Math.hypot(dx, dy);
+      const d = Math.hypot(dx, dy) || 1;
       if (c.free) {
         if (c.t < 0.4) c.vy += 420 * dt;
         else {
@@ -376,7 +460,7 @@ export class Game {
         c.x += c.vx * dt;
         c.y += c.vy * dt;
       }
-      if (d < (c.free ? 14 : 22) && (!c.free || c.t > 0.4)) {
+      if (!hero.hidden && d < (c.free ? 14 : 22) && (!c.free || c.t > 0.4)) {
         c.got = true;
         got++;
         this.fx.burst(c.x, c.y, 6, ['#fff3b8', '#ffcf55'], 80, { life: 0.3 });
@@ -392,34 +476,44 @@ export class Game {
   /* ------------------------------------------------------------------ desenho */
 
   draw() {
-    const { ctx, view, img, hero, fx } = this;
+    const { ctx, view, hero, fx } = this;
+    const { img } = this.assets;
     const { w, h, ground } = view;
     const jolt = this.shake > 0 ? Math.round(Math.sin(this.clock * 90) * this.shake * 2) : 0;
-    const ox = Math.max(0, Math.min(MAIN.w - w, Math.round(this.camX) + jolt));
+    const ox = Math.max(0, Math.min(WORLD_W - w, Math.round(this.camX) + jolt));
     const oy = -ground;
-    const hour = this.scenery.hour(this.camX + w / 2);
+    const covered = this.place.covers;
+    const near = this.places.filter((p) => p.seen());
 
-    this.scenery.back(ctx, ox, w, ground, hour);
-    this.scenery.ground(ctx, ox, oy, w, h);
-    this.people(ox, oy);
-
-    if (this.state.stage === 'after' || this.state.stage === 'end') {
-      const p = SPRITE.portal;
-      ctx.drawImage(img.portal, (Math.floor(this.clock * 9) % p.n) * p.w, 0, p.w, p.h, TOWER_X + 128 - 22 - ox, -66 - oy, p.w, p.h);
+    if (!covered) {
+      this.scenery.back(ctx, ox, w, ground, this.scenery.hour(this.camX + w / 2));
+      for (const p of near) p.under(ctx, ox, oy);
+      this.scenery.ground(ctx, ox, oy, w, h);
     }
-    for (const c of this.coins) ctx.drawImage(img.orb, (Math.floor(c.t * 11) % 8) * 12, 0, 12, 12, Math.round(c.x) - 6 - ox, Math.round(c.y + (c.free ? 0 : Math.sin(c.t * 3) * 2)) - 6 - oy, 12, 12);
-    for (const t of this.tickets) t.draw(ctx, img, ox, oy);
+    for (const p of near) p.back(ctx, ox, oy);
+    if (this.waiting && !this.trip) {
+      const [lo, hi] = this.bounds();
+      this.portal(ctx, (hero.x > (lo + hi) / 2 ? hi + 34 : lo - 34) - ox, -oy, 1);
+    }
+    this.trip?.back(ctx, ox, oy);
+    for (const c of this.coins) {
+      if ((covered && !c.free) || c.x < ox - 20 || c.x > ox + w + 20) continue;
+      ctx.drawImage(img.orb, (Math.floor(c.t * 11) % 8) * 12, 0, 12, 12, Math.round(c.x) - 6 - ox, Math.round(c.y + (c.free ? 0 : Math.sin(c.t * 3) * 2)) - 6 - oy, 12, 12);
+    }
 
     // Sombra e mago: a posição na tela vem da câmera contínua, para o mago não tremer.
     if (!hero.hidden) {
       const sx = Math.round(hero.x - this.camX) - jolt;
-      const under = this.shadowY();
-      ctx.fillStyle = 'rgba(27, 15, 51, 0.28)';
-      const r = Math.max(5, 13 - (under - hero.y) * 0.1);
-      ctx.fillRect(Math.round(sx - r), under - oy, Math.round(r * 2), 1);
-      ctx.fillRect(Math.round(sx - r + 3), under + 1 - oy, Math.round(r * 2 - 6), 1);
+      if (!covered) {
+        const under = this.floorUnder();
+        ctx.fillStyle = 'rgba(27, 15, 51, 0.28)';
+        const r = Math.max(5, 13 - (under - hero.y) * 0.1);
+        ctx.fillRect(Math.round(sx - r), under - oy, Math.round(r * 2), 1);
+        ctx.fillRect(Math.round(sx - r + 3), under + 1 - oy, Math.round(r * 2 - 6), 1);
+      }
       hero.draw(ctx, img.hero, sx, oy);
     }
+    for (const p of near) p.front(ctx, ox, oy);
     for (const b of this.bolts) {
       const x = Math.round(b.x) - ox;
       const y = Math.round(b.y) - oy;
@@ -434,40 +528,32 @@ export class Game {
     }
     fx.draw(ctx, ox, oy);
     fx.drawPopups(ctx, ox, oy);
-    this.pointers(ox, oy);
+    if (this.state.stage === 'mission') this.pointers(ox, oy);
+    this.trip?.front(ctx, w, h, (hero.x - this.camX) / w, this.reduced);
   }
 
-  private shadowY() {
+  /** Portal com a base em (x, y) na tela; `k` é a abertura, de 0 a 1. */
+  portal(ctx: CanvasRenderingContext2D, x: number, y: number, k: number) {
+    const s = this.sprite('portal');
+    if (!s || k <= 0) return;
+    const w = Math.max(2, Math.round(s.w * k));
+    const h = Math.max(4, Math.round(s.h * (0.4 + 0.6 * k)));
+    ctx.drawImage(s.img, (Math.floor(this.clock * 9) % s.n) * s.w, 0, s.w, s.h, Math.round(x - w / 2), Math.round(y - 32 - h / 2), w, h);
+  }
+
+  /** O piso logo abaixo do mago. */
+  floorUnder() {
     const { hero } = this;
-    const tops = LEDGES.filter(([a, b, l]) => hero.x > a && hero.x < b && -l >= hero.y - 0.5).map(([, , l]) => -l);
-    return tops.length ? Math.min(...tops) : 0;
+    let y = 0;
+    for (const [a, b, l] of LEDGES) if (hero.x > a && hero.x < b && l >= hero.y - 0.5 && l < y) y = l;
+    return y;
   }
 
-  /** Quem está em cada guichê: calmo, aflito com chamado aberto ou comemorando. */
-  private people(ox: number, oy: number) {
-    const { ctx, img } = this;
-    const s = SPRITE.people;
-    STATIONS.forEach((st, i) => {
-      const open = this.tickets.some((t) => t.from === st.id);
-      const glad = (this.glad[st.id] ?? 0) > 0;
-      const mood = open ? 2 : glad ? 4 : 0;
-      const f = i * 6 + mood + (Math.floor(this.clock * (mood ? 6 : 1.6) + i * 0.4) % 2);
-      const x = st.x - 12 - ox;
-      const y = -st.y - 41 - oy;
-      if (x < -40 || x > this.view.w + 40) return;
-      ctx.drawImage(img.people, f * s.w, 0, s.w, 26, x, y, s.w, 26);
-      if (open || glad) {
-        const b = SPRITE.bubble;
-        ctx.drawImage(img.bubble, (open ? 0 : 1) * b.w, 0, b.w, b.h, x + 2, -st.y - 86 - oy + Math.round(Math.sin(this.clock * 7 + i) * 2), b.w, b.h);
-      }
-    });
-  }
-
-  /** Setas na borda para chamados fora da tela (importa no celular em pé). */
+  /** Setas na borda para o que está fora da tela (importa no celular em pé). */
   private pointers(ox: number, oy: number) {
     const { ctx, view } = this;
     const seen = { l: 0, r: 0 };
-    for (const t of this.tickets) {
+    for (const t of this.place.pointers()) {
       const x = t.x - ox;
       if (x > -8 && x < view.w + 8) continue;
       const left = x < 0;
@@ -481,12 +567,10 @@ export class Game {
         ctx.fillRect(px + d * (i + pulse) - (d < 0 ? 1 : 0), py - i - 1, 2, i * 2 + 3);
       }
       for (let i = 1; i < 6; i++) {
-        ctx.fillStyle = '#ff7a78';
+        ctx.fillStyle = t.color ?? '#ff7a78';
         ctx.fillRect(px + d * (i + pulse), py - i + 1, 1, i * 2 - 1);
       }
-      const name = STATIONS.find((s) => s.id === t.from)!.label;
-      const tw = pixelTextWidth(name);
-      pixelText(ctx, name, left ? px + 11 : px - 11 - tw, py - 3, '#ffffff', '#1b0f33');
+      if (t.label) pixelText(ctx, t.label, left ? px + 11 : px - 11 - pixelTextWidth(t.label), py - 3, '#ffffff', '#1b0f33');
     }
   }
 }

@@ -16,7 +16,7 @@ projetos no ar, um convite para o jogo e contato.
 Só entram fatos confirmados. Os projetos da startup são privados: a página cita o tema de cada um.
 
 ## Duas páginas, dois layouts
-`src/app/(site)` e `src/app/(jogo)` têm layouts raiz separados: CSS, fontes e script de boot não se
+`src/app/(site)` e `src/app/(play)` têm layouts raiz separados: CSS e fontes não se
 misturam, e ir de uma para a outra recarrega a página. O boot da landing
 (`src/lib/landing-boot.ts`) manda links antigos, como `/#senai`, para o jogo e define
 `data-motion` no `<html>`, com a mesma escolha salva do jogo.
@@ -58,4 +58,5 @@ O trecho do título que o rebocador puxa é `hero.tow`, em `src/content/landing.
 Dourado só no botão do WhatsApp, que acompanha a página no cabeçalho fixo e aparece na abertura,
 depois da experiência e no contato. Ciano nos links e no emprego atual. Na experiência, a empresa manda
 e o ano situa. Bricolage Grotesque nos títulos,
-Instrument Sans no texto e a fonte pixel do jogo só no convite para jogar.
+Instrument Sans no texto e uma fonte pixel só no convite para jogar, que mostra a
+taverna do começo do jogo (`scripts/pixel/play/invite.mjs`).

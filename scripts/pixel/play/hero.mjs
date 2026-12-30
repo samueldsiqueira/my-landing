@@ -160,6 +160,10 @@ function head(p, x, y, { eyes = 'open', mouth = 'smile' }) {
   lens(6, 6);
   lens(13, 5);
   p.set(ox + 12, oy + 7, P.line).set(ox + 5, oy + 7, P.line).set(ox + 4, oy + 7, P.line);
+  if (eyes === 'vr') {
+    // Óculos de realidade virtual: caixa escura com visor aceso e a fita na cabeça.
+    p.rect(ox + 1, oy + 7, 5, 2, P.n0).rect(ox + 5, oy + 5, 14, 7, P.line).rect(ox + 6, oy + 5, 12, 1, P.n3).rect(ox + 7, oy + 7, 11, 3, P.c1).rect(ox + 7, oy + 7, 11, 1, P.c2).rect(ox + 15, oy + 7, 2, 1, P.white).rect(ox + 6, oy + 11, 12, 1, P.n1);
+  }
   // Nariz, bochecha e boca
   p.set(ox + 13, oy + 11, P.s1).set(ox + 12, oy + 11, P.s1);
   p.set(ox + 7, oy + 11, P.blush).set(ox + 8, oy + 11, P.blush).set(ox + 17, oy + 11, P.blush);
@@ -230,6 +234,23 @@ function staff(p, hx, hy, { angle = 0, up = 21, down = 15, glow = 0 }) {
   return [gx, gy];
 }
 
+/** Vassoura de voo, sob o quadril: `a` é a inclinação (negativo = subindo). */
+function broom(p, a, flap) {
+  const at = (d, n = 0) => [CX + 1 + Math.cos(a) * d - Math.sin(a) * n, FLOOR - 9 + Math.sin(a) * d + Math.cos(a) * n];
+  for (let i = 0; i <= 15; i++) {
+    const spread = 1.6 + Math.sin((i / 15) * 2.4) * 4.6;
+    for (let k = -spread; k <= spread; k += 0.5) {
+      const [x, y] = at(-15 - i, k + Math.sin(i * 0.5 + flap * Math.PI) * (i / 15) * 1.4);
+      p.set(x, y, k < -spread * 0.4 ? P.g3 : Math.round(k + i * 0.4) % 3 === 0 ? P.g0 : k > spread * 0.5 ? P.g0 : i > 12 ? P.g2 : P.g1);
+    }
+  }
+  const [x0, y0] = at(-16);
+  const [x1, y1] = at(22);
+  seg(p, x0, y0, x1, y1, 1, P.w1);
+  seg(p, x0, y0 - 1, x1, y1 - 1, 0.4, P.w2);
+  for (const d of [-15, -14]) for (const k of [-2, -1, 0, 1, 2]) p.set(...at(d, k), P.v3);
+}
+
 function arm(p, sx, sy, hx, hy, near) {
   const mx = (sx + hx) / 2 - (hy - sy) * 0.12;
   const my = (sy + hy) / 2 + 1.4;
@@ -247,7 +268,7 @@ function arm(p, sx, sy, hx, hy, near) {
  */
 function draw({
   y = 0, lean = 0, squash = 0, feet = [[-3, 0], [3, 0]], hand = [8, 0], back = [-6, 4],
-  angle = 0, up, down, glow = 0, wind = 0, wave = 0, flare = 0, sway = 0, tip = [0, 0], tilt = 0, eyes = 'open', mouth = 'smile', nod = 0,
+  angle = 0, up, down, glow = 0, wind = 0, wave = 0, flare = 0, sway = 0, tip = [0, 0], tilt = 0, eyes = 'open', mouth = 'smile', nod = 0, fly = null, crossed = false,
 } = {}) {
   const p = new Pix(W, H);
   const hipX = CX;
@@ -259,14 +280,23 @@ function draw({
   const hx = Math.round(shX + hand[0]);
   const hy = Math.round(shY + 6 + hand[1]);
   cape(p, shX - 2, shY + 1, { wind, wave });
-  arm(p, shX - 4, shY + 3, Math.round(shX + back[0]), Math.round(shY + 6 + back[1]), false);
+  if (crossed) staff(p, shX - 13, shY + 9, { angle: -0.08, up: 17, down: 14, glow });
+  else arm(p, shX - 4, shY + 3, Math.round(shX + back[0]), Math.round(shY + 6 + back[1]), false);
   leg(p, hipX - 2, hipY + 1, [CX + feet[0][0], FLOOR + feet[0][1], feet[0][2]], false);
   leg(p, hipX + 2, hipY + 1, [CX + feet[1][0], FLOOR + feet[1][1], feet[1][2]], true);
+  if (fly) broom(p, ...fly);
   torso(p, shX, shY, hipX, hipY, { flare, sway });
-  staff(p, hx, hy, { angle, up, down, glow });
+  if (!fly && !crossed) staff(p, hx, hy, { angle, up, down, glow });
   head(p, headX, headY, { eyes, mouth });
   hat(p, headX, headY - 1, { tip, tilt });
-  arm(p, shX + 4, shY + 3, hx, hy, true);
+  if (crossed) {
+    // Braços cruzados: um antebraço por cima do outro, com as mãos aparecendo.
+    seg(p, shX - 5, shY + 4, shX - 4, shY + 8, 1.7, P.v3);
+    seg(p, shX + 5, shY + 4, shX + 5, shY + 8, 1.7, P.v2);
+    seg(p, shX + 5, shY + 9, shX - 3, shY + 7, 1.6, P.v1);
+    seg(p, shX - 4, shY + 9, shX + 4, shY + 7, 1.6, P.v2);
+    p.rect(Math.round(shX + 5), Math.round(shY + 6), 2, 2, P.s3).set(Math.round(shX + 4), Math.round(shY + 6), P.g2).rect(Math.round(shX - 6), Math.round(shY + 6), 2, 2, P.s2).set(Math.round(shX - 4), Math.round(shY + 7), P.g1);
+  } else arm(p, shX + 4, shY + 3, hx, hy, true);
   p.outline(P.line);
   return p;
 }
@@ -322,6 +352,19 @@ const win = Array.from({ length: 6 }, (_, i) => {
   return draw({ y: -h, feet: [[-4, h ? -h * 1.3 : 0], [4, h ? -h * 1.1 : 0, h ? 1 : 0]], hand: [13, -10], angle: 0.12, up: 12, down: 20, glow: 2, back: [-9, -6], wind: 0.3 + Math.sin(a - 1) * 0.25, wave: a, flare: h ? 1.6 : 0.4, tip: [Math.sin(a) * 1.5, h ? -2 : 2], eyes: 'happy', mouth: 'open' });
 });
 
+const proud = Array.from({ length: 6 }, (_, i) => {
+  const a = (i / 6) * TAU;
+  return draw({ crossed: true, y: Math.sin(a) > 0.5 ? -1 : 0, feet: [[-5, 0], [5, 0]], glow: 1, wind: 0.28 + Math.sin(a) * 0.12, wave: a, tip: [Math.sin(a - 1) * 1.2, Math.cos(a) * 0.6], eyes: 'happy', nod: i === 2 ? 1 : 0 });
+});
+/** Voo: subindo, reto e descendo, dois quadros cada. */
+const fly = [-0.18, 0, 0.18].flatMap((a) =>
+  [0, 1].map((k) => draw({ fly: [a, k], y: -2, lean: 3 - a * 4, feet: [[-9, -4 - a * 10], [-5, -3 - a * 10]], hand: [12, 5 + a * 6], back: [8, 6 + a * 6], wind: 1.15 - a, wave: k * 2.4, flare: 1.6, sway: -2.4, tip: [3 + k, a * 8], eyes: 'vr', mouth: 'open' })),
+);
+
 /** Nome da animação → quadros. A ordem define os índices em src/play/art.ts (gerado). */
-export const HERO = { idle, run, runCast, jump, land, cast, airCast, hurt, win };
+export const HERO = { idle, run, runCast, jump, land, cast, airCast, hurt, win, proud, fly };
 export const heroSheet = () => sheet(Object.values(HERO).flat());
+/** Rosto para o placar: chapéu e óculos do quadro parado. */
+export const face = () => idle[0].crop(CX - 15, 12, 32, 32);
+/** Mago de corpo quase inteiro, para o retrato da landing. */
+export const bust = () => idle[0].crop(CX - 20, 5, 48, 55);

@@ -1,14 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadImages } from '@/play/art';
-import { Game, TOTAL, type PlayState } from '@/play/game';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Stop } from '@/content/game';
+import { Assets, REGIONS, type PlaceId } from '@/play/art';
+import type { Facts } from '@/play/facts';
+import { Game, type PlayState } from '@/play/game';
 import { Input, type Action } from '@/play/input';
 import { Sound } from '@/play/sound';
+import { Panel, WonCard } from './Cards';
+import { Hint, Hud } from './Hud';
+import { Pad } from './Pad';
+import { StopMap } from './StopMap';
+
+/** Título de um cartão: recebe o foco no instante em que entra na tela. */
+const focusIn = (el: HTMLHeadingElement | null) => el?.focus();
 
 interface Props {
   name: string;
-  mission: { company: string; period: string; tasks: string[] };
+  stops: Stop[];
+  captions: Record<string, { title: string; text: string }>;
+  anchors: Record<string, { place: PlaceId; panel?: string }>;
+  facts: Facts;
+  /** Conteúdo do acampamento, montado no servidor: grimório, mural e contato. */
+  panels: Record<string, { title: string; body: ReactNode }>;
 }
 
 declare global {
@@ -18,55 +32,44 @@ declare global {
   }
 }
 
-const HINTS = {
-  move: { keys: ['←', '→'], text: 'para andar', touch: 'Segure a seta para andar' },
-  jump: { keys: ['Espaço'], text: 'para pular', touch: 'Toque em Pular' },
-  cast: { keys: ['X'], text: 'para lançar magia', touch: 'Toque em Magia' },
-  go: { keys: ['→'], text: 'para seguir até a universidade', touch: 'Siga para a direita' },
+const SAVE = 'play';
+const saved = (): { solved?: PlaceId[]; xp?: number } => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SAVE) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+/** Sem movimento: pelo sistema ou pela escolha feita na página inicial. */
+const calm = () => {
+  let choice: string | null = null;
+  try {
+    choice = localStorage.getItem('stage:motion');
+  } catch {
+    // Sem armazenamento, vale a preferência do sistema.
+  }
+  return choice ? choice === 'reduced' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
+const fromHash = (anchors: Props['anchors']) => {
+  try {
+    return anchors[decodeURIComponent(location.hash.slice(1))];
+  } catch {
+    return undefined;
+  }
 };
 
-/** Clique do mouse não deixa o foco preso no botão, para o espaço voltar a ser pulo. */
-const letGo = (e: React.MouseEvent<HTMLButtonElement>) => {
-  if (e.detail > 0) e.currentTarget.blur();
-};
-
-/** Botão de toque que vale enquanto o dedo está nele. */
-function Hold({ action, hint, press, release, className, children }: { action: Action; hint: boolean; press: (a: Action) => void; release: (a: Action) => void; className?: string; children: React.ReactNode }) {
-  const up = () => release(action);
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      className={className}
-      data-action={action}
-      data-hint={hint || undefined}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press(action);
-      }}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onLostPointerCapture={up}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {children}
-    </button>
-  );
-}
-
-export function Play({ name, mission }: Props) {
+export function Play({ name, stops, captions, anchors, facts, panels }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
   const game = useRef<Game | null>(null);
   const input = useRef<Input | null>(null);
   const sound = useRef<Sound | null>(null);
   const [state, setState] = useState<PlayState | null>(null);
   const [failed, setFailed] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
-  const [more, setMore] = useState(false);
   const [card, setCard] = useState(false);
+  const [map, setMap] = useState(false);
 
   useEffect(() => {
     let raf = 0;
@@ -74,11 +77,20 @@ export function Play({ name, mission }: Props) {
     const undo: (() => void)[] = [];
     const keys = (input.current = new Input());
     const audio = (sound.current = new Sound());
-    loadImages()
-      .then((images) => {
+    const assets = new Assets();
+    const go = fromHash(anchors);
+    const start = go?.place ?? 'origem';
+    const load = (tries = 0): Promise<void> =>
+      assets.region(REGIONS.findIndex((r) => r.id === start)).catch((e) => {
+        if (gone || tries > 2) throw e;
+        return new Promise((r) => setTimeout(r, 900)).then(() => load(tries + 1));
+      });
+    load()
+      .then(() => {
         if (gone || !canvas.current || !stage.current) return;
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const g = (game.current = new Game(canvas.current, images, keys, audio, { reduced, onState: setState }));
+        const reduced = calm();
+        stage.current.dataset.motion = reduced ? 'reduced' : 'full';
+        const g = (game.current = new Game(canvas.current, assets, keys, audio, { reduced, facts, start, panel: go?.panel, ...saved(), onState: setState }));
         const fit = () => {
           const box = stage.current!;
           g.resize(box.clientWidth, box.clientHeight, window.devicePixelRatio || 1, pad.current?.offsetHeight ?? 0);
@@ -87,13 +99,22 @@ export function Play({ name, mission }: Props) {
         const watch = new ResizeObserver(fit);
         watch.observe(stage.current);
         if (pad.current) watch.observe(pad.current);
-        undo.push(() => watch.disconnect(), keys.listen(window));
+        // Endereço digitado ou link antigo com a página aberta: vai por portal.
+        const onHash = () => {
+          const to = fromHash(anchors);
+          if (!to || g.state.stage === 'travel') return;
+          if (to.place !== g.state.place) g.travel(to.place);
+          else if (to.panel && g.state.stage === 'walk') g.place.visit(to.panel);
+        };
+        addEventListener('hashchange', onHash);
+        undo.push(() => watch.disconnect(), keys.listen(window), () => removeEventListener('hashchange', onHash));
         if (new URLSearchParams(location.search).has('qa')) window.__play = { game: g, input: keys };
         let last = performance.now();
         const loop = (now: number) => {
+          // O próximo quadro é pedido antes: um erro ao desenhar este não pode parar o jogo.
+          raf = requestAnimationFrame(loop);
           g.frame(Math.min(100, now - last));
           last = now;
-          raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
       })
@@ -103,159 +124,106 @@ export function Play({ name, mission }: Props) {
       cancelAnimationFrame(raf);
       undo.forEach((fn) => fn());
     };
-  }, []);
+  }, [anchors, facts]);
+
+  const at = state?.stage;
+  const place = state?.place;
+  const { solved, xp, panel: open } = state ?? {};
+
+  // O endereço acompanha a parada, ou o painel aberto: dá para compartilhar e recarregar sem perder o que já foi feito.
+  useEffect(() => {
+    if (!place || at === 'travel') return;
+    const hash = `#${open ?? place}`;
+    if (location.hash !== hash && !(place === 'origem' && !location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
+    try {
+      sessionStorage.setItem(SAVE, JSON.stringify({ solved, xp }));
+    } catch {
+      // Sem armazenamento: recarregar volta à parada, mas sem o placar.
+    }
+  }, [place, open, at, solved, xp]);
 
   // A fala final espera a comemoração: ninguém fecha sem querer apertando os botões da luta.
-  const at = state?.stage;
   useEffect(() => {
-    if (at !== 'won' && at !== 'end') return;
-    const id = setTimeout(() => {
-      setCard(true);
-      requestAnimationFrame(() => title.current?.focus());
-    }, at === 'won' ? 1300 : 600);
+    if (at !== 'won' && at !== 'panel') return;
+    const id = setTimeout(() => setCard(true), at === 'won' ? 1300 : 60);
     return () => clearTimeout(id);
   }, [at]);
 
   const proceed = useCallback(() => {
     setCard(false);
-    setMore(false);
     game.current?.proceed();
   }, []);
-  const again = () => {
+  const makeRoom = useCallback((css: number) => game.current?.makeRoom(css), []);
+  const openMap = useCallback((on: boolean) => {
+    if (!game.current) return;
+    game.current.pause(on);
+    setMap(on);
+  }, []);
+  const travel = useCallback((to: PlaceId, fresh = false) => {
     setCard(false);
-    input.current!.locked = false;
-    game.current?.reset();
-  };
+    setMap(false);
+    game.current?.pause(false);
+    game.current?.travel(to, fresh);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.code === 'KeyM' && at !== 'travel') openMap(!map);
+      if (e.code === 'Escape') {
+        if (map) openMap(false);
+        else if (card) proceed();
+      }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [map, card, at, openMap, proceed]);
 
   const press = useCallback((a: Action) => input.current?.press(a), []);
   const release = useCallback((a: Action) => input.current?.release(a), []);
 
-  const playing = at === 'walk' || at === 'mission';
-  const hint = state?.hint && !card ? HINTS[state.hint] : null;
+  const i = stops.findIndex((s) => s.id === place);
+  const stop = stops[i];
+  const over = card || map;
+  const panel = at === 'panel' && state?.panel ? panels[state.panel] : null;
 
   return (
-    <main className="p-stage" ref={stage} data-stage={at ?? 'loading'} data-card={card || undefined}>
-      <h1 className="p-sr">Jogo de {name}: fase da {mission.company}</h1>
-      <canvas ref={canvas} role="img" aria-label={`Um mago de óculos e chapéu roxo em um mundo em pixel art. A fase conta o trabalho na ${mission.company}: ${mission.period}.`} />
+    <main className="p-stage" ref={stage} data-stage={at ?? 'loading'} data-place={place} data-card={over || undefined}>
+      <h1 className="p-sr">Jogo de {name}: a carreira em fases</h1>
+      <canvas ref={canvas} role="img" aria-label={`Um mago de óculos e chapéu roxo em um mundo em pixel art.${stop ? ` Agora: ${stop.place}. ${stop.what}.` : ''}`} />
 
       {!state && <p className="p-loading">{failed ? 'O jogo não carregou. Recarregue a página ou use a versão em texto.' : 'Carregando…'}</p>}
+      {state?.waiting && <p className="p-hint p-wait" role="status">Abrindo o próximo lugar…</p>}
 
-      <header className="p-bar">
-        <div className="p-who">
-          <span className="p-face" aria-hidden="true" />
-          <span className="p-id">
-            <b>{name}</b>
-            <span>{state?.xp ?? 0} XP</span>
-          </span>
-        </div>
-        {at === 'mission' && (
-          <div className="p-quest">
-            <p className="p-count">
-              Chamados <b>{state!.done}/{TOTAL}</b>
-            </p>
-            <span className="p-pips" aria-hidden="true">
-              {Array.from({ length: TOTAL }, (_, i) => (
-                <i key={i} data-on={i < state!.done || undefined} />
-              ))}
-            </span>
-            <p className="p-brief">Eram mais de 20 por dia. Resolva 10.</p>
-          </div>
-        )}
-        <nav aria-label="Opções do jogo">
-          {playing && (
-            <button type="button" className="p-btn" onClick={(e) => { game.current?.skip(); letGo(e); }}>
-              Pular fase
-            </button>
-          )}
-          <button type="button" className="p-btn" aria-pressed={soundOn} aria-label="Som" onClick={(e) => { setSoundOn(sound.current!.toggle()); letGo(e); }}>
-            <span className="p-wide">{soundOn ? 'Som ligado' : 'Som desligado'}</span>
-            <svg className="p-slim" viewBox="0 0 14 12" aria-hidden="true">
-              <path d={`M0 4h3v4H0zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z${soundOn ? 'M8 4h1v4H8zM10 2h1v1h-1zM11 3h1v6h-1zM10 9h1v1h-1z' : 'M8 4h1v1H8zM9 5h1v2H9zM10 4h1v1h-1zM8 7h1v1H8zM10 7h1v1h-1z'}`} />
-            </svg>
-          </button>
-          <a className="p-btn" href="/jogo?modo=leitura">
-            <span className="p-wide">Versão em texto</span>
-            <span className="p-slim">Texto</span>
-          </a>
-        </nav>
-      </header>
+      <Hud
+        name={name}
+        state={state}
+        stop={stop}
+        caption={!over && state?.caption ? captions[state.caption] : null}
+        soundOn={soundOn}
+        onMap={() => openMap(true)}
+        onSkip={() => game.current?.skip()}
+        onSound={() => setSoundOn(sound.current!.toggle())}
+      />
+      {!over && <Hint state={state} next={stop?.next ?? ''} />}
 
-      {hint && (
-        <p className="p-hint">
-          <span className="p-keys">
-            {hint.keys.map((k) => (
-              <kbd key={k}>{k}</kbd>
-            ))}{' '}
-            {hint.text}
-          </span>
-          <span className="p-touch">{hint.touch}</span>
-        </p>
+      {card && at === 'won' && stop?.card && <WonCard card={stop.card} titleRef={focusIn} onClose={proceed} onRoom={makeRoom} />}
+      {card && panel && (
+        <Panel
+          key={state!.panel}
+          title={panel.title}
+          titleRef={focusIn}
+          onClose={proceed}
+          onAgain={state!.panel === 'contato' ? () => travel('origem', true) : undefined}
+        >
+          {panel.body}
+        </Panel>
+      )}
+      {map && (
+        <StopMap stops={stops} here={place} solved={state?.solved ?? []} titleRef={focusIn} soundOn={soundOn} onSound={() => setSoundOn(sound.current!.toggle())} onGo={travel} onClose={() => openMap(false)} />
       )}
 
-      <p className="p-sr" role="status">
-        {at === 'mission' ? `Chamados resolvidos: ${state!.done} de ${TOTAL}` : ''}
-      </p>
-
-      {card && at === 'won' && (
-        <section className="p-card" aria-labelledby="p-card-title" onKeyDown={(e) => e.key === 'Enter' && e.target === title.current && proceed()}>
-          <h2 id="p-card-title" ref={title} tabIndex={-1}>
-            Missão cumprida
-          </h2>
-          <p>
-            <strong>{mission.company}:</strong> suporte de {mission.period}, para usuários no Brasil, na América Latina, nos EUA e na Europa.
-          </p>
-          {more && (
-            <ul>
-              {mission.tasks.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          )}
-          <div className="p-row">
-            <button type="button" className="p-btn p-gold" onClick={proceed}>
-              Continuar
-            </button>
-            <button type="button" className="p-btn" aria-expanded={more} onClick={() => setMore(!more)}>
-              {more ? 'Ver menos' : 'Ver mais'}
-            </button>
-          </div>
-        </section>
-      )}
-      {card && at === 'end' && (
-        <section className="p-card" aria-labelledby="p-card-title">
-          <h2 id="p-card-title" ref={title} tabIndex={-1}>
-            Próxima parada: universidade
-          </h2>
-          <p>A prévia termina aqui. As outras fases entram depois que esta for aprovada.</p>
-          <div className="p-row">
-            <button type="button" className="p-btn p-gold" onClick={again}>
-              Jogar de novo
-            </button>
-            <a className="p-btn" href="/">
-              Voltar ao site
-            </a>
-          </div>
-        </section>
-      )}
-
-      <div className="p-pad" ref={pad} aria-hidden="true">
-        <div>
-          <Hold action="left" press={press} release={release} hint={state?.hint === 'move'}>
-            <svg viewBox="0 0 12 12"><path d="M8 1v10H7v-1H6V9H5V8H4V7H3V5h1V4h1V3h1V2h1V1z" /></svg>
-          </Hold>
-          <Hold action="right" press={press} release={release} hint={state?.hint === 'move' || state?.hint === 'go'}>
-            <svg viewBox="0 0 12 12"><path d="M4 1v10h1v-1h1V9h1V8h1V7h1V5H8V4H7V3H6V2H5V1z" /></svg>
-          </Hold>
-        </div>
-        <div>
-          <Hold action="cast" className="p-magic" press={press} release={release} hint={state?.hint === 'cast'}>
-            Magia
-          </Hold>
-          <Hold action="jump" className="p-jump" press={press} release={release} hint={state?.hint === 'jump'}>
-            Pular
-          </Hold>
-        </div>
-      </div>
+      <Pad ref={pad} hint={state?.hint ?? null} act={state?.act ?? null} press={press} release={release} />
     </main>
   );
 }

@@ -1,4 +1,4 @@
-import { HERO, LEDGES, MAIN, type Anim } from './art';
+import { HERO, LEDGES, type Anim } from './art';
 import type { Fx } from './fx';
 import type { Input } from './input';
 import type { Sound } from './sound';
@@ -15,7 +15,8 @@ export class Hero {
   vy = 0;
   face = 1;
   grounded = true;
-  cheer = false;
+  /** Pose fixa: comemorar, cruzar os braços, sentar perto do fogo ou voar. Enquanto dura, os comandos não valem. */
+  pose: 'win' | 'proud' | 'fly' | null = null;
   hidden = false;
   castT = 0;
   hurtT = 0;
@@ -32,10 +33,15 @@ export class Hero {
     return { x: this.x + this.face * 34, y: this.y - 25 };
   }
 
-  step(dt: number, input: Input, fx: Fx, sound: Sound, bounds: [number, number]) {
+  /** Passa o tempo das poses, sem mover o mago. */
+  rest(dt: number) {
     this.t += dt;
     for (const k of ['castT', 'hurtT', 'inv', 'landT', 'coyote', 'drop'] as const) this[k] = Math.max(0, this[k] - dt);
-    const dir = this.hurtT > 0 || this.cheer ? 0 : (input.held.has('right') ? 1 : 0) - (input.held.has('left') ? 1 : 0);
+  }
+
+  step(dt: number, input: Input, fx: Fx, sound: Sound, bounds: [number, number]) {
+    this.rest(dt);
+    const dir = this.hurtT > 0 || this.pose ? 0 : (input.held.has('right') ? 1 : 0) - (input.held.has('left') ? 1 : 0);
     if (dir && dir !== this.face && this.castT <= 0) {
       if (this.grounded && Math.abs(this.vx) > 60) fx.dust(this.x, this.y, this.face, 5);
       this.face = dir;
@@ -45,12 +51,12 @@ export class Hero {
     this.vx += Math.max(-acc * dt, Math.min(acc * dt, goal - this.vx));
 
     if (this.grounded) this.coyote = 0.09;
-    if (!this.cheer && this.hurtT <= 0 && input.held.has('down') && this.grounded && this.y < 0) {
+    if (!this.pose && this.hurtT <= 0 && input.held.has('down') && this.grounded && this.y < 0) {
       this.drop = 0.18;
       this.grounded = false;
       this.coyote = 0;
     }
-    if (!this.cheer && this.hurtT <= 0 && this.coyote > 0 && input.take('jump')) {
+    if (!this.pose && this.hurtT <= 0 && this.coyote > 0 && input.take('jump')) {
       this.vy = -JUMP;
       this.grounded = false;
       this.coyote = 0;
@@ -93,14 +99,14 @@ export class Hero {
 
   private floorAt(before: number) {
     if (this.drop <= 0) {
-      const over = LEDGES.filter(([a, b, h]) => this.x > a - 5 && this.x < b + 5 && before <= -h + 0.5);
-      if (over.length) return Math.min(...over.map(([, , h]) => -h));
+      const over = LEDGES.filter(([a, b, h]) => this.x > a - 5 && this.x < b + 5 && before <= h + 0.5);
+      if (over.length) return Math.min(...over.map(([, , h]) => h));
     }
     return 0;
   }
 
   hurt(from: number, fx: Fx, sound: Sound) {
-    if (this.inv > 0 || this.cheer) return false;
+    if (this.inv > 0 || this.pose) return false;
     this.inv = 1.3;
     this.hurtT = 0.34;
     this.vx = (this.x < from ? -1 : 1) * 150;
@@ -114,9 +120,11 @@ export class Hero {
   private frame(): number {
     const at = (a: Anim, i: number) => HERO.anims[a][0] + Math.max(0, Math.min(HERO.anims[a][1] - 1, Math.floor(i)));
     const loop = (a: Anim, i: number) => at(a, Math.floor(i) % HERO.anims[a][1]);
+    if (this.pose === 'fly') return at('fly', (this.vy < -40 ? 0 : this.vy > 60 ? 2 : 1) * 2 + (Math.floor(this.t * 8) % 2));
     if (this.hurtT > 0) return at('hurt', 0);
     if (!this.grounded) return this.castT > 0 ? at('airCast', 0) : at('jump', this.vy < -170 ? 1 : this.vy < -40 ? 2 : this.vy < 90 ? 3 : 4);
-    if (this.cheer) return loop('win', this.t * 9);
+    if (this.pose === 'proud') return loop('proud', this.t * 5);
+    if (this.pose) return loop('win', this.t * 9);
     if (Math.abs(this.vx) > 20) return loop(this.castT > 0 ? 'runCast' : 'run', this.stride);
     if (this.castT > 0) return at('cast', this.castT > 0.27 ? 0 : this.castT > 0.15 ? 1 : this.castT > 0.07 ? 2 : 3);
     if (this.landT > 0) return at('land', this.landT > 0.06 ? 0 : 1);
@@ -127,7 +135,6 @@ export class Hero {
     if (this.hidden || (this.inv > 0 && this.hurtT <= 0 && Math.floor(this.t * 22) % 2)) return;
     const { w, h, cx, floor } = HERO;
     const y = Math.round(this.y) - oy - floor;
-    // Sombra no piso
     ctx.save();
     ctx.translate(sx, 0);
     if (this.face < 0) ctx.scale(-1, 1);
@@ -135,5 +142,3 @@ export class Hero {
     ctx.restore();
   }
 }
-
-export const WORLD_END = MAIN.w - 60;

@@ -3,7 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { afterPath, contactLanding, hero, path, startup } from '../../src/content/landing';
 import { education, jobs, person, skillGroups } from '../../src/content/profile';
 import { services, whatsappLink } from '../../src/content/services';
-import { htmlData } from './helpers';
 
 const visibleProjects = (page: Page) => page.locator('.l-projects li:visible');
 
@@ -115,14 +114,12 @@ test.describe('landing: conteúdo', () => {
 });
 
 test.describe('landing e jogo', () => {
-  test('ir para o jogo e voltar para o perfil', async ({ page, isMobile }) => {
+  test('ir para o jogo e voltar para o perfil', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Jogar minha história' }).first().click();
     await expect(page).toHaveURL(/\/jogo$/);
-    await page.waitForFunction(() => !document.documentElement.dataset.boot);
-    expect((await htmlData(page)).mode).toBe('stage');
-    if (isMobile) await page.getByRole('button', { name: /mapa/ }).click();
-    await page.getByRole('link', { name: 'Perfil profissional' }).locator('visible=true').click();
+    await page.getByRole('button', { name: 'Mapa' }).click();
+    await page.getByRole('link', { name: 'Sair do jogo' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(hero.title);
   });
 
@@ -130,7 +127,7 @@ test.describe('landing e jogo', () => {
     for (const [from, to] of [
       ['/#senai', /\/jogo#senai$/],
       ['/#tecnologias', /\/jogo#grimorio$/],
-      ['/?modo=leitura', /\/jogo\?modo=leitura$/],
+      ['/?modo=leitura', /\/jogo\/texto\?modo=leitura$/],
     ] as const) {
       await page.goto('about:blank');
       await page.goto(from);
@@ -143,7 +140,7 @@ test.describe('landing e jogo', () => {
       await page.goto('about:blank');
       await page.goto(from);
       expect(new URL(page.url()).pathname, from).toBe('/');
-      expect((await htmlData(page)).motion, from).toBe('full');
+      await expect(page.locator('html'), from).toHaveAttribute('data-motion', 'full');
     }
   });
 
@@ -357,7 +354,7 @@ test.describe('landing: visitantes em linha', () => {
     await expect(page.locator('[data-visitor]')).toHaveCount(0);
     await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
     await page.goto('/jogo');
-    expect((await htmlData(page)).motion).toBe('reduced');
+    await expect(page.locator('.p-stage')).toHaveAttribute('data-motion', 'reduced');
   });
 });
 
