@@ -107,9 +107,16 @@ test.describe('projetos da Vercel', () => {
   });
 
   test('sem paginação na resposta, uma chamada basta', async () => {
-    const api = mockApi(() => ({ projects: [project(1), project(2, { name: 'my-landing' })] }));
+    const api = mockApi(() => ({ projects: [project(1), project(2)] }));
     const result = await getProjects().finally(api.restore);
-    expect(result.projects.map((p) => p.name)).toEqual(['projeto-1']);
+    expect(result.projects).toHaveLength(2);
     expect(api.calls).toHaveLength(1);
+  });
+
+  test('o portfólio, o src e o propostas-demo ficam de fora, só pelo nome exato', async () => {
+    const names = ['my-landing', 'src', 'propostas-demo', 'src-loja'];
+    const api = mockApi(() => ({ projects: names.map((name, i) => project(i + 1, { name })) }));
+    const result = await getProjects().finally(api.restore);
+    expect(result.projects.map((p) => p.name)).toEqual(['src-loja']);
   });
 });
