@@ -16,8 +16,11 @@ export interface ProjectOverride {
 
 export const projectOverrides: Record<string, ProjectOverride> = {};
 
-/** Projetos da conta que nunca aparecem (o próprio portfólio). */
-export const excludedProjects = ['my-landing'];
+/**
+ * Projetos da conta que nunca aparecem, pelo nome exato: o próprio portfólio e dois que não dizem
+ * nada a quem visita (o nome de uma pasta de código e uma demonstração).
+ */
+export const excludedProjects = ['my-landing', 'src', 'propostas-demo'];
 
 /**
  * O que nunca entra, pedido pelo Samuel: nada da Kenzie, nem os exercícios do curso.
