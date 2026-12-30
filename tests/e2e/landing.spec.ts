@@ -93,6 +93,15 @@ test.describe('landing e jogo', () => {
     }
   });
 
+  test('âncoras estranhas não quebram a página nem vão para o jogo', async ({ page }) => {
+    for (const from of ['/#%', '/#constructor', '/#__proto__']) {
+      await page.goto('about:blank');
+      await page.goto(from);
+      expect(new URL(page.url()).pathname, from).toBe('/');
+      expect((await htmlData(page)).motion, from).toBe('full');
+    }
+  });
+
   test('as âncoras da landing ficam nela, também as antigas em inglês', async ({ page }) => {
     for (const [from, id] of [
       ['/#contato', 'contato'],
@@ -124,6 +133,15 @@ test.describe('landing: projetos', () => {
     await expect(pager.getByRole('button', { name: 'Próxima' })).toBeDisabled();
     await expect(pager.getByRole('status')).toHaveText('Página 3 de 3');
   });
+
+  test('pelo teclado, chegar à última página não perde o foco', async ({ page }) => {
+    await page.goto('/#projetos');
+    const next = page.getByRole('button', { name: 'Próxima' });
+    await next.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Enter');
+    await expect(page.getByRole('navigation', { name: 'Páginas de projetos' }).getByRole('status')).toHaveText('Página 3 de 3');
+    await expect(next).toBeFocused();
+  });
 });
 
 test.describe('landing sem JavaScript', () => {
@@ -133,6 +151,9 @@ test.describe('landing sem JavaScript', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(visibleProjects(page)).toHaveCount(14);
     await expect(page.locator('[data-js-only]:visible')).toHaveCount(0);
+    await page.goto('/nao-existe');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página não existe.');
+    await page.goto('/');
     await expect(page.getByRole('img', { name: /Samuel/ })).toBeVisible();
   });
 });
@@ -149,6 +170,16 @@ test.describe('landing: pixel art que aparece e some', () => {
     for (let i = 0; i < 90; i++) {
       await page.clock.runFor(500);
       const names = await guests(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.guest!));
+      // Quem aparece fica dentro do lugar reservado (e outro teste garante que ele está vazio).
+      const outside = await guests(page).evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const [a, b] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
+            return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
+          })
+          .map((el) => (el as HTMLElement).dataset.guest),
+      );
+      expect(outside).toEqual([]);
       names.forEach((name) => seen.add(name));
       most = Math.max(most, names.length);
       if (seen.size && !names.length) emptied = true;
@@ -156,6 +187,15 @@ test.describe('landing: pixel art que aparece e some', () => {
     expect(seen.size).toBeGreaterThan(1);
     expect(most).toBeLessThanOrEqual(isMobile ? 1 : 2);
     expect(emptied).toBe(true);
+  });
+
+  test('mudar a largura tira quem está na tela', async ({ page, isMobile }) => {
+    await page.clock.install();
+    await page.goto('/');
+    for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
+    await expect(guests(page)).not.toHaveCount(0);
+    await page.setViewportSize({ width: isMobile ? 800 : 820, height: 900 });
+    await expect(guests(page)).toHaveCount(0);
   });
 
   test('a foto vira o mago e volta', async ({ page }) => {
@@ -170,6 +210,8 @@ test.describe('landing: pixel art que aparece e some', () => {
       }
       return false;
     };
+    expect(await reach('between')).toBe(true);
+    expect(await page.locator('.l-photo').evaluate((el) => getComputedStyle(el).maskImage)).toContain('svg');
     expect(await reach('mage')).toBe(true);
     expect(await reach('photo')).toBe(true);
   });

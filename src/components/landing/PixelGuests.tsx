@@ -124,9 +124,17 @@ export function PixelGuests() {
 
     next(1500);
     const unwatch = onMotionChange(() => !motionOn() && clear());
+    // Mudou a largura (girar o tablet, por exemplo): os lugares mudam de tamanho com alguém dentro.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== width) clear();
+      width = window.innerWidth;
+    };
+    window.addEventListener('resize', onResize);
     return () => {
       window.clearTimeout(timer);
       unwatch();
+      window.removeEventListener('resize', onResize);
       clear();
     };
   }, []);

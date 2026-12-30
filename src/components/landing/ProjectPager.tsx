@@ -24,6 +24,8 @@ const pageList = (current: number, total: number) => {
 export function ProjectPager({ projects }: { projects: ProjectLink[] }) {
   const [page, setPage] = useState(1);
   const total = Math.ceil(projects.length / PER_PAGE);
+  // aria-disabled em vez de disabled: um botão desligado perderia o foco de quem usa o teclado.
+  const go = (to: number) => to >= 1 && to <= total && setPage(to);
 
   return (
     <>
@@ -40,14 +42,14 @@ export function ProjectPager({ projects }: { projects: ProjectLink[] }) {
       </ul>
       {total > 1 && (
         <nav className="l-pager" aria-label="Páginas de projetos" data-js-only>
-          <button type="button" onClick={() => setPage(page - 1)} disabled={page === 1}>
+          <button type="button" onClick={() => go(page - 1)} aria-disabled={page === 1}>
             Anterior
           </button>
           <ul>
             {pageList(page, total).map((n, i) => (
               <li key={n || `gap-${i}`}>
                 {n ? (
-                  <button type="button" aria-label={`Página ${n}`} aria-current={n === page ? 'page' : undefined} onClick={() => setPage(n)}>
+                  <button type="button" aria-label={`Página ${n}`} aria-current={n === page ? 'page' : undefined} onClick={() => go(n)}>
                     {n}
                   </button>
                 ) : (
@@ -56,7 +58,7 @@ export function ProjectPager({ projects }: { projects: ProjectLink[] }) {
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => setPage(page + 1)} disabled={page === total}>
+          <button type="button" onClick={() => go(page + 1)} aria-disabled={page === total}>
             Próxima
           </button>
           <span className="sr-only" role="status">

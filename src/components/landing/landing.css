@@ -551,11 +551,11 @@ html[data-motion] .l-projects[data-paged] {
   cursor: pointer;
 }
 
-.l-pager button:hover:not(:disabled) {
+.l-pager button:hover:not([aria-disabled='true']) {
   color: var(--cyan);
 }
 
-.l-pager button:disabled {
+.l-pager button[aria-disabled='true'] {
   color: #8d80b8;
   cursor: default;
 }
@@ -565,7 +565,7 @@ html[data-motion] .l-projects[data-paged] {
   background: var(--ink);
 }
 
-.l-pager [aria-current]:hover:not(:disabled) {
+.l-pager button[aria-current]:hover:not([aria-disabled='true']) {
   color: var(--night);
 }
 

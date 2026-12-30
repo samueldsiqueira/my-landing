@@ -20,14 +20,18 @@ export const gameAnchors: Record<string, string> = Object.fromEntries(
 /**
  * Script síncrono no <head> da landing: leva links antigos (/#senai, /#grimorio) para o jogo e
  * define no <html> data-motion, com a mesma escolha salva do jogo (stage:motion). Sem JavaScript o
- * atributo não existe e nada se mexe.
+ * atributo não existe e nada se mexe. Voltar do jogo pode restaurar a página da memória
+ * (pageshow): a escolha é lida de novo.
  */
-export const landingBootScript = `(function(){try{
-var g=${JSON.stringify(gameAnchors)},o=${JSON.stringify(own)};
-var h=decodeURIComponent(location.hash.slice(1));
-if(g[h]){location.replace('/jogo#'+g[h]);return;}
-if(o[h]&&o[h]!==h)history.replaceState(null,'','#'+o[h]);
-var m=null;try{m=localStorage.getItem('stage:motion');}catch(e){}
+export const landingBootScript = `(function(){
+function motion(){var m=null;try{m=localStorage.getItem('stage:motion');}catch(e){}
 var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-document.documentElement.dataset.motion=m==='reduced'||m==='full'?m:(rm?'reduced':'full');
+document.documentElement.dataset.motion=m==='reduced'||m==='full'?m:(rm?'reduced':'full');}
+motion();
+addEventListener('pageshow',function(e){if(e.persisted)motion();});
+try{
+var g=new Map(${JSON.stringify(Object.entries(gameAnchors))}),o=new Map(${JSON.stringify(Object.entries(own))});
+var h=decodeURIComponent(location.hash.slice(1));
+if(g.has(h))location.replace('/jogo#'+g.get(h));
+else if(o.has(h)&&o.get(h)!==h)history.replaceState(null,'','#'+o.get(h));
 }catch(e){}})();`;

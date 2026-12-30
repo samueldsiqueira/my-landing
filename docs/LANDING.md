@@ -7,9 +7,11 @@ projetos no ar, um convite para o jogo e contato.
 - **Serviços** e a mensagem que cada um abre no WhatsApp: `src/content/services.ts`.
 - **Título, resumo dos empregos, startup, convite e contato:** `src/content/landing.ts`.
 - **Empregos, formação, tecnologias, telefone e links:** `src/content/profile.ts` (também no jogo).
-- **Projetos:** vêm da Vercel. `src/content/projects.ts` muda título e ordem, ou esconde um projeto.
+- **Projetos:** vêm da Vercel, só os que têm versão no ar. `src/content/projects.ts` muda título e
+  ordem, ou esconde um projeto. Para esconder sem escrever o nome dele aqui (o repositório é
+  público), use a variável `VERCEL_HIDDEN_PROJECTS` na Vercel, com os nomes separados por vírgula.
 - **Foto:** troque `assets-src/samuel.jpg` e a máscara `assets-src/samuel-mask.png` (branco =
-  pessoa) e rode `npm run photo`. A foto original não é publicada.
+  pessoa) e rode `npm run photo`. O site só serve o recorte; a original fica neste repositório.
 
 Só entram fatos confirmados. Os projetos da startup são privados: a página cita o tema de cada um.
 

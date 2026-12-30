@@ -27,7 +27,7 @@ export const path = [
 
 /**
  * Startup do Samuel: não é emprego nem cliente, por isso fica fora de `jobs`. Os projetos são
- * privados: aqui entra só o tema de cada um, sem nome de código, estado ou detalhe técnico.
+ * privados: aqui entra só o tema de cada um, sem nome de código nem detalhe técnico.
  */
 export const startup = {
   name: 'Pedra Negra Agrosystems',

@@ -133,6 +133,15 @@ test.describe('jornada (desktop)', () => {
     expect((await htmlData(page)).travel).toBe('warp');
   });
 
+  test('em telas largas estreitas, a barra de opções não encosta na ficha', async ({ page }) => {
+    for (const width of [760, 800, 860]) {
+      await page.setViewportSize({ width, height: 600 });
+      await openStage(page, '#senai');
+      const [card, tools] = await Promise.all([page.locator('.g-card').boundingBox(), page.locator('.g-tools').boundingBox()]);
+      expect(tools!.x, `${width}px`).toBeGreaterThanOrEqual(card!.x + card!.width);
+    }
+  });
+
   test('Tab nunca alcança elementos de etapas ocultas', async ({ page }) => {
     await openStage(page);
     await settle(page);

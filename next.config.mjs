@@ -2,6 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // 404 único para os dois layouts raiz (src/app/global-not-found.tsx).
+  experimental: { globalNotFound: true },
   images: {
     formats: ['image/avif', 'image/webp'],
   },

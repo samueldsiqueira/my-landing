@@ -12,13 +12,14 @@ const project = (n: number, extra: object = {}) => ({
 
 type Page = { projects: object[]; pagination?: { count?: number; next: number | string | null } };
 
-const mockApi = (answer: (url: URL, call: number) => Page) => {
+const mockApi = (answer: (url: URL, call: number) => Page | { deployments: object[] } | number) => {
   const calls: URL[] = [];
   const original = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = new URL(String(input));
     calls.push(url);
-    return new Response(JSON.stringify(answer(url, calls.length)), { status: 200 });
+    const body = answer(url, calls.length);
+    return typeof body === 'number' ? new Response('', { status: body }) : new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   return { calls, restore: () => (globalThis.fetch = original) };
 };
@@ -52,6 +53,38 @@ test.describe('projetos da Vercel', () => {
     const result = await getProjects().finally(api.restore);
     expect(result.projects).toHaveLength(1);
     expect(api.calls).toHaveLength(2);
+  });
+
+  test('só entra quem está no ar, e a variável de ambiente esconde pelo nome', async () => {
+    process.env.VERCEL_HIDDEN_PROJECTS = 'projeto-2, projeto-9';
+    const api = mockApi((url) =>
+      url.pathname.includes('deployments')
+        ? { deployments: [] }
+        : { projects: [project(1), project(2), project(3, { targets: {} })] },
+    );
+    const result = await getProjects().finally(api.restore);
+    delete process.env.VERCEL_HIDDEN_PROJECTS;
+    expect(result.projects.map((p) => p.name)).toEqual(['projeto-1']);
+  });
+
+  test('falha da API: no build mostra a página sem projetos; no ar, sobe para o Next manter a anterior', async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const before = { node: env.NODE_ENV, phase: env.NEXT_PHASE };
+    const api = mockApi((_, call) => (call % 2 ? { projects: [project(1)], pagination: { next: 5 } } : 503));
+    const log = console.error;
+    console.error = () => {};
+    try {
+      env.NODE_ENV = 'production';
+      env.NEXT_PHASE = 'phase-production-build';
+      expect((await getProjects()).status).toBe('error');
+      delete env.NEXT_PHASE;
+      await expect(getProjects()).rejects.toThrow(/503/);
+    } finally {
+      console.error = log;
+      api.restore();
+      env.NODE_ENV = before.node;
+      if (before.phase) env.NEXT_PHASE = before.phase;
+    }
   });
 
   test('sem paginação na resposta, uma chamada basta', async () => {
