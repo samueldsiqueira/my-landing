@@ -1,4 +1,6 @@
 import { Fragment } from 'react';
+import { FaWhatsapp } from 'react-icons/fa6';
+import { channels } from '@/content/channels';
 import { afterPath, contactLanding, hero, path, play, startup } from '@/content/landing';
 import { education, jobs, person, skillGroups } from '@/content/profile';
 import { services, whatsappLink } from '@/content/services';
@@ -36,6 +38,7 @@ function Hero() {
         <p className="l-lead">{hero.lead}</p>
         <p className="l-actions">
           <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
+            <FaWhatsapp aria-hidden="true" focusable="false" />
             Falar no WhatsApp
             <NewTab />
           </a>
@@ -70,6 +73,7 @@ function Services({ withProjects }: { withProjects: boolean }) {
               <p>{(withProjects && service.proofWithProjects) || service.proof}</p>
               <p className="l-tools">Com {new Intl.ListFormat('pt-BR').format(service.tools)}.</p>
               <a className="l-link" href={whatsappLink(service.message)} {...external}>
+                <FaWhatsapp aria-hidden="true" focusable="false" />
                 {service.ask}
                 <NewTab />
               </a>
@@ -140,6 +144,7 @@ function Experience({ asOf }: { asOf: string }) {
       <div className="l-after">
         <p>{afterPath}</p>
         <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
+          <FaWhatsapp aria-hidden="true" focusable="false" />
           Falar no WhatsApp
           <NewTab />
         </a>
@@ -207,35 +212,23 @@ function Contact({ year }: { year: number }) {
       <h2 id="contato-titulo">{contactLanding.title}</h2>
       <div className="l-contact-ways">
         <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
+          <FaWhatsapp aria-hidden="true" focusable="false" />
           Falar no WhatsApp
           <NewTab />
         </a>
         <ul>
-          <li>
-            <span>WhatsApp</span>
-            <a className="l-link" href={person.whatsapp.href} {...external}>
-              {person.whatsapp.display}
-              <NewTab />
-            </a>
-          </li>
-          <li>
-            <span>E-mail</span>
-            <a className="l-link" href={`mailto:${person.email}`}>
-              {person.email}
-            </a>
-            <CopyEmailLink email={person.email} />
-          </li>
-          {[
-            { site: 'LinkedIn', href: person.linkedin },
-            { site: 'GitHub', href: person.github },
-          ].map(({ site, href }) => (
-            <li key={site}>
-              <span aria-hidden="true">{site}</span>
-              <a className="l-link" href={href} {...external}>
-                <span className="sr-only">{site}: </span>
-                {href.split('/').pop()}
-                <NewTab />
+          {channels.map(({ id, label, detail, href, Icon, external: newTab }) => (
+            <li key={id}>
+              <span className="l-channel" aria-hidden="true">
+                <Icon aria-hidden="true" focusable="false" />
+                {label}
+              </span>
+              <a className="l-link" href={href} {...(newTab ? external : {})}>
+                <span className="sr-only">{label}: </span>
+                {detail}
+                {newTab && <NewTab />}
               </a>
+              {id === 'email' && <CopyEmailLink email={detail} />}
             </li>
           ))}
         </ul>

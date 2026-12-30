@@ -1,6 +1,5 @@
 // Tecnologias, projetos e contato: o mesmo conteúdo no acampamento do jogo e na versão em texto.
-import { FaGithub, FaLinkedinIn, FaWhatsapp } from 'react-icons/fa6';
-import { FiMail } from 'react-icons/fi';
+import { channels } from '@/content/channels';
 import { contact, person, skillGroups } from '@/content/profile';
 import type { ProjectsResult } from '@/lib/vercel';
 import { CopyEmail } from './CopyEmail';
@@ -54,27 +53,20 @@ export function Projects({ result }: { result: ProjectsResult }) {
   );
 }
 
-const CHANNELS = [
-  { label: 'WhatsApp', detail: person.whatsapp.display, href: person.whatsapp.href, Icon: FaWhatsapp, ext: true },
-  { label: 'E-mail', detail: person.email, href: `mailto:${person.email}`, Icon: FiMail, ext: false },
-  { label: 'LinkedIn', detail: 'samuel-d-siqueira', href: person.linkedin, Icon: FaLinkedinIn, ext: true },
-  { label: 'GitHub', detail: person.githubUser, href: person.github, Icon: FaGithub, ext: true },
-];
-
 export function Contact() {
   return (
     <>
       <p>{contact.lead}</p>
       <ul className="p-channels">
-        {CHANNELS.map(({ label, detail, href, Icon, ext }, i) => (
-          <li key={label} data-main={i === 0 || undefined}>
-            <a href={href} {...(ext ? external : {})}>
+        {channels.map(({ id, label, detail, href, Icon, external: newTab }, i) => (
+          <li key={id} data-main={i === 0 || undefined}>
+            <a href={href} {...(newTab ? external : {})}>
               <Icon aria-hidden="true" focusable="false" />
               <span>
                 <b>{label}</b>
                 <span>{detail}</span>
               </span>
-              {ext && <NewTab />}
+              {newTab && <NewTab />}
             </a>
           </li>
         ))}
