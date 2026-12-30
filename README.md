@@ -2,8 +2,8 @@
 
 Duas páginas:
 
-- **`/`, a landing page:** serviços, experiência, projetos e contato. Escura e editorial, com a pixel
-  art do jogo aparecendo e sumindo pela página.
+- **`/`, a landing page:** serviços, experiência, projetos e contato. Escura e editorial, sobre um
+  fundo de fliperama que se pode jogar e visitantes em linha vetorial que entram pelas laterais.
 - **`/jogo`, a Jornada do Mago:** a carreira contada como um jogo. O herói segue o caminho, aceita as
   missões (cada etapa acadêmica e profissional), conclui tarefas e ganha XP e atributos.
 

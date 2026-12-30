@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { afterPath, contactLanding, hero, path, play, startup } from '@/content/landing';
 import { education, jobs, person, skillGroups } from '@/content/profile';
 import { services, whatsappLink } from '@/content/services';
@@ -7,11 +7,12 @@ import { formatDuration, formatMonth } from '@/lib/dates';
 import type { ProjectsResult } from '@/lib/vercel';
 import { CopyEmailLink } from './CopyEmailLink';
 import { MotionSwitch } from './MotionSwitch';
-import { PixelGuests } from './PixelGuests';
 import { Portrait } from './Portrait';
 import { ProjectPager } from './ProjectPager';
-import { Spot } from './Spot';
+import { Ridge } from './Ridge';
+import { SkyGame } from './SkyGame';
 import { TopBar } from './TopBar';
+import { Visitors } from './visitors/Visitors';
 import './landing.css';
 import './dither.css';
 
@@ -19,10 +20,20 @@ const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const NewTab = () => <span className="sr-only"> (abre em nova aba)</span>;
 
 function Hero() {
+  const [before, after] = hero.title.split(hero.tow);
   return (
     <section className="l-hero" aria-labelledby="titulo">
       <div className="l-hero-text">
-        <h1 id="titulo">{hero.title}</h1>
+        <h1 id="titulo">
+          {before}
+          {hero.tow.split(' ').map((word, i) => (
+            <Fragment key={word}>
+              {i > 0 && ' '}
+              <span data-tow="">{word}</span>
+            </Fragment>
+          ))}
+          {after}
+        </h1>
         <p className="l-lead">{hero.lead}</p>
         <p className="l-actions">
           <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
@@ -35,9 +46,9 @@ function Hero() {
         </p>
       </div>
       <div className="l-hero-side">
-        <Spot className="l-spot-hero" />
         <Portrait />
       </div>
+      <Ridge />
     </section>
   );
 }
@@ -47,8 +58,6 @@ function Services() {
     <section id="servicos" className="l-section" aria-labelledby="servicos-titulo">
       <div className="l-head">
         <h2 id="servicos-titulo">Serviços</h2>
-        <Spot />
-        <Spot />
       </div>
       <ul className="l-services">
         {services.map((service) => (
@@ -78,8 +87,6 @@ function Experience({ asOf }: { asOf: string }) {
     <section id="experiencia" className="l-section" aria-labelledby="experiencia-titulo">
       <div className="l-head">
         <h2 id="experiencia-titulo">Experiência</h2>
-        <Spot />
-        <Spot />
       </div>
       <ol className="l-path">
         {path.map((step) => {
@@ -118,7 +125,6 @@ function Experience({ asOf }: { asOf: string }) {
               <time dateTime={item.end}>{formatMonth(item.end)}</time>
             </p>
           ))}
-          <Spot />
         </div>
         <div>
           <h3>Tecnologias</h3>
@@ -134,7 +140,6 @@ function Experience({ asOf }: { asOf: string }) {
       </div>
       <div className="l-after">
         <p>{afterPath}</p>
-        <Spot />
         <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
           Falar no WhatsApp
           <NewTab />
@@ -149,7 +154,6 @@ function Startup() {
     <section className="l-section l-startup" aria-labelledby="startup-titulo">
       <div>
         <h2 id="startup-titulo">{startup.name}</h2>
-        <Spot />
       </div>
       <div>
         <p>{startup.text}</p>
@@ -169,8 +173,6 @@ function Projects({ result }: { result: ProjectsResult }) {
     <section id="projetos" className="l-section" aria-labelledby="projetos-titulo">
       <div className="l-head">
         <h2 id="projetos-titulo">Projetos no ar</h2>
-        <Spot />
-        <Spot />
       </div>
       {result.projects.length > 0 ? (
         <ProjectPager projects={result.projects.map(({ id, title, url }) => ({ id, title, url }))} />
@@ -221,7 +223,6 @@ function Contact({ year }: { year: number }) {
   return (
     <footer id="contato" className="l-section l-contact" aria-labelledby="contato-titulo">
       <h2 id="contato-titulo">{contactLanding.title}</h2>
-      <Spot />
       <div className="l-contact-ways">
         <a className="l-whats" href={whatsappLink(contactLanding.message)} {...external}>
           Falar no WhatsApp
@@ -263,6 +264,7 @@ function Contact({ year }: { year: number }) {
         </span>
         <MotionSwitch />
       </p>
+      <Ridge />
     </footer>
   );
 }
@@ -270,21 +272,25 @@ function Contact({ year }: { year: number }) {
 /** A landing page: a oferta, a experiência como prova, os projetos, o jogo como convite e o contato. */
 export function Landing({ projects, asOf }: { projects: ProjectsResult; asOf: string }) {
   return (
-    <div className="l-page">
-      <a className="l-skip" href="#conteudo">
-        Pular para o conteúdo
-      </a>
-      <TopBar name={person.name} whatsapp={whatsappLink(contactLanding.message)} />
-      <main id="conteudo" tabIndex={-1}>
-        <Hero />
-        <Services />
-        <Experience asOf={asOf} />
-        <Startup />
-        <Projects result={projects} />
-        <Play />
-      </main>
-      <Contact year={Number(asOf.slice(0, 4))} />
-      <PixelGuests />
+    <div className="l-root">
+      <div className="l-nebula" aria-hidden="true" />
+      <SkyGame />
+      <div className="l-page">
+        <a className="l-skip" href="#conteudo">
+          Pular para o conteúdo
+        </a>
+        <TopBar name={person.name} whatsapp={whatsappLink(contactLanding.message)} />
+        <main id="conteudo" tabIndex={-1}>
+          <Hero />
+          <Services />
+          <Experience asOf={asOf} />
+          <Startup />
+          <Projects result={projects} />
+          <Play />
+        </main>
+        <Contact year={Number(asOf.slice(0, 4))} />
+      </div>
+      <Visitors />
     </div>
   );
 }

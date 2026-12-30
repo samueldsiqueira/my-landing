@@ -203,62 +203,194 @@ test.describe('landing sem JavaScript', () => {
   });
 });
 
-test.describe('landing: pixel art que aparece e some', () => {
-  const guests = (page: Page) => page.locator('[data-guest]');
-  /** Quem está fora do seu lugar reservado (outro teste garante que o lugar está vazio). */
-  const outsideSpot = (page: Page) =>
-    // Consulta e mede no mesmo passo: entre um e outro, alguém poderia sair da página.
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('[data-guest]')]
-        .filter((el) => {
-          const [a, b] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
-          return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
-        })
-        .map((el) => el.dataset.guest),
-    );
+/** Ganchos de teste da página com ?qa=1: tocar uma cena, acelerar e ver o fundo. */
+interface Qa {
+  __visitors: { play: (id: string) => Promise<void>; speed: (rate: number) => void; scene: () => string | null; stop: () => void };
+  __sky: { tasks: () => { x: number; y: number; r: number }[] };
+}
 
-  test('aparece, respeita o limite e some', async ({ page, isMobile }) => {
-    await page.clock.install();
-    await page.goto('/');
-    const seen = new Set<string>();
-    let most = 0;
-    let emptied = false;
-    for (let i = 0; i < 90; i++) {
-      await page.clock.runFor(500);
-      const names = await guests(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.guest!));
-      expect(await outsideSpot(page)).toEqual([]);
-      names.forEach((name) => seen.add(name));
-      most = Math.max(most, names.length);
-      if (seen.size && !names.length) emptied = true;
-    }
-    expect(seen.size).toBeGreaterThan(1);
-    expect(most).toBeLessThanOrEqual(isMobile ? 1 : 2);
-    expect(emptied).toBe(true);
+const SCENES = {
+  reboque: '.l-hero h1',
+  satelites: '#servicos .l-head',
+  jipe: '.l-path',
+  drone: '.l-startup',
+  coruja: '#projetos .l-head',
+  aviao: '#contato h2',
+};
+
+const openQa = async (page: Page) => {
+  await page.goto('/?qa=1');
+  await page.waitForFunction(() => '__visitors' in window && '__sky' in window);
+};
+
+/** Leva a âncora da cena ao meio da tela e toca a cena acelerada, anotando cada quadro. */
+const playScene = (page: Page, id: string, anchor: string, rate = 5) =>
+  page.evaluate(
+    async ([scene, selector, speed]) => {
+      const qa = window as unknown as Qa;
+      const target = document.querySelector(selector as string)!;
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - innerHeight * 0.38, behavior: 'instant' });
+      qa.__visitors.speed(speed as number);
+
+      const texts: DOMRect[] = [...document.querySelectorAll('.l-page a, .l-page button, .l-page img, .l-diorama')].map((el) => el.getBoundingClientRect());
+      const walker = document.createTreeWalker(document.querySelector('.l-page')!, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        // Texto só para leitores de tela: não ocupa lugar na página.
+        if (walker.currentNode.parentElement!.closest('.sr-only')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        texts.push(...range.getClientRects());
+      }
+      const touches = (a: DOMRect, b: DOMRect) => b.width > 1 && b.height > 1 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+
+      const paths = new Map<Element, { name: string; first: DOMRect; last: DOMRect }>();
+      const spoken = new Set<string>();
+      let covered = 0;
+      let wide = 0;
+      let running = true;
+      const watch = () => {
+        for (const el of document.querySelectorAll<SVGElement>('[data-visitor]')) {
+          const box = el.getBoundingClientRect();
+          const path = paths.get(el);
+          if (path) path.last = box;
+          else paths.set(el, { name: el.dataset.visitor!, first: box, last: box });
+        }
+        for (const el of document.querySelectorAll<SVGElement>('[data-speech]')) {
+          spoken.add(el.dataset.speech!);
+          const box = el.getBoundingClientRect();
+          if (box.left < 0 || box.right > innerWidth || texts.some((text) => touches(box, text))) covered++;
+        }
+        wide = Math.max(wide, document.documentElement.scrollWidth - innerWidth);
+        if (running) requestAnimationFrame(watch);
+      };
+      const over = qa.__visitors.play(scene as string);
+      watch();
+      await over;
+      running = false;
+      const outside = (box: DOMRect) => box.left >= innerWidth - 1 || box.right <= 1;
+      // Acelerada, a cena anda dezenas de pixels por quadro: o último visto pode ser pouco antes da borda.
+      const byTheEdge = (box: DOMRect) => box.right >= innerWidth - 60 || box.left <= 60;
+      return {
+        visitors: [...paths.values()].map(({ name, first, last }) => ({ name, cameFromSide: outside(first), leftBySide: byTheEdge(last) })),
+        spoken: [...spoken],
+        covered,
+        wide,
+        left: document.querySelectorAll('[data-visitor], [data-speech], .l-signal').length,
+      };
+    },
+    [id, anchor, rate] as const,
+  );
+
+test.describe('landing: visitantes em linha', () => {
+  for (const [id, anchor] of Object.entries(SCENES))
+    test(`${id}: entra e sai pela lateral, e a fala não cobre nada`, async ({ page, isMobile }) => {
+      for (const width of isMobile ? [360, 390, 760] : [900, 1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openQa(page);
+        const scene = await playScene(page, id, anchor);
+        // A bandeira do jipe é fincada no lugar: quem entra é o jipe.
+        const travelers = scene.visitors.filter(({ name }) => name !== 'flag');
+        expect(travelers.length, `${width}px`).toBe(id === 'satelites' ? 2 : 1);
+        for (const traveler of travelers) expect(traveler, `${width}px`).toMatchObject({ cameFromSide: true, leftBySide: true });
+        if (width !== 360) expect(scene.spoken.length, `${width}px`).toBe(id === 'satelites' ? 2 : 1);
+        expect(scene, `${width}px`).toMatchObject({ covered: 0, wide: 0, left: 0 });
+      }
+    });
+
+  test('o rebocador puxa as palavras do título e devolve tudo ao lugar', async ({ page }) => {
+    await openQa(page);
+    const words = () => page.locator('[data-tow]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left * 10)));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Faço seus sistemas conversarem e tiro o trabalho repetitivo das suas mãos.');
+    await page.evaluate(() => (window as unknown as Qa).__visitors.stop());
+    const before = await words();
+    const most = await page.evaluate(async () => {
+      const qa = window as unknown as Qa;
+      const word = document.querySelector('[data-tow]')!;
+      const start = word.getBoundingClientRect().left;
+      let far = 0;
+      let running = true;
+      const watch = () => {
+        far = Math.max(far, word.getBoundingClientRect().left - start);
+        if (running) requestAnimationFrame(watch);
+      };
+      watch();
+      qa.__visitors.speed(3);
+      await qa.__visitors.play('reboque');
+      running = false;
+      return far;
+    });
+    expect(most).toBeGreaterThan(4);
+    expect(await words()).toEqual(before);
   });
 
-  test('chegar a uma seção chama um personagem', async ({ page }) => {
-    await page.clock.install();
-    await page.goto('/');
-    for (const id of ['experiencia', 'projetos', 'contato']) {
-      await page.evaluate((target) => document.getElementById(target)!.scrollIntoView({ behavior: 'instant' }), id);
-      const section = page.locator(`#${id} [data-guest]`);
-      await expect(async () => {
-        await page.clock.runFor(100);
-        expect(await section.count()).toBeGreaterThan(0);
-      }).toPass({ timeout: 3000, intervals: [50] });
+  test('cada seção chama o seu visitante, um de cada vez', async ({ page }) => {
+    await openQa(page);
+    for (const [id, anchor] of Object.entries(SCENES).slice(1)) {
+      await page.evaluate((selector) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        window.scrollTo({ top: box.top + window.scrollY - innerHeight * 0.35, behavior: 'instant' });
+      }, anchor);
+      await expect.poll(() => page.evaluate(() => (window as unknown as Qa).__visitors.scene()), { timeout: 8000 }).toBe(id);
+      // Quem ficou para trás já saiu: só há visitantes da cena desta seção.
+      await expect(page.locator('[data-visitor]').first()).toBeAttached();
+      expect(await page.locator('[data-visitor]').count()).toBeLessThanOrEqual(2);
     }
   });
 
-  test('depois de mudar a largura, ninguém fica maior que o seu lugar', async ({ page, isMobile }) => {
-    await page.clock.install();
-    await page.goto('/');
-    for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
-    await expect(guests(page)).not.toHaveCount(0);
-    await page.setViewportSize({ width: isMobile ? 800 : 820, height: 900 });
-    for (let i = 0; i < 8; i++) {
-      await page.clock.runFor(250);
-      expect(await outsideSpot(page)).toEqual([]);
-    }
+  test('nunca atrapalha o clique', async ({ page }) => {
+    await openQa(page);
+    const layers = ['.l-layer', '.l-canvas', '.l-score'];
+    for (const layer of layers) expect(await page.locator(layer).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+    for (const layer of layers) await expect(page.locator(layer)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('pausar tira os visitantes na hora, desliga o fundo e vale também no jogo', async ({ page }) => {
+    await openQa(page);
+    await page.evaluate(() => void (window as unknown as Qa).__visitors.play('reboque'));
+    await expect(page.locator('[data-visitor]')).not.toHaveCount(0);
+    await page.getByRole('button', { name: 'Pausar animações' }).evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator('[data-visitor]')).toHaveCount(0);
+    const still = () => page.locator('.l-canvas').evaluate((el: HTMLCanvasElement) => el.toDataURL());
+    const frame = await still();
+    await page.waitForTimeout(1500);
+    expect((await still()) === frame).toBe(true);
+    await expect(page.locator('[data-visitor]')).toHaveCount(0);
+    await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
+    await page.goto('/jogo');
+    expect((await htmlData(page)).motion).toBe('reduced');
+  });
+});
+
+test.describe('landing: o fundo é um jogo', () => {
+  /** Uma tarefa em lugar livre: clicar nela não acerta link, botão nem o cabeçalho. */
+  const freeTask = (page: Page) =>
+    page.evaluate(() => {
+      const free = (window as unknown as Qa).__sky.tasks().find(({ x, y }) => {
+        if (x < 20 || y < 90 || x > innerWidth - 20 || y > innerHeight - 20) return false;
+        return !document.elementFromPoint(x, y)?.closest('a, button, header, img, .l-diorama, .l-play, .l-hero-side');
+      });
+      return free ? { x: free.x, y: free.y } : null;
+    });
+
+  test('clicar numa tarefa manda resolvê-la e conta no placar', async ({ page }) => {
+    await openQa(page);
+    const score = page.locator('.l-score');
+    await expect(score).toHaveAttribute('data-solved', '0');
+    await expect(score).toBeHidden();
+    await expect(async () => {
+      const task = await freeTask(page);
+      expect(task).not.toBeNull();
+      await page.mouse.click(task!.x, task!.y);
+      await expect(score).not.toHaveAttribute('data-solved', '0', { timeout: 2500 });
+    }).toPass({ timeout: 15_000 });
+    await expect(score).toBeVisible();
+  });
+
+  test('clicar em botão ou na foto não conta', async ({ page }) => {
+    await openQa(page);
+    await page.locator('.l-hero .l-photo').click();
+    await page.getByRole('button', { name: 'Próxima' }).click();
+    await expect(page.locator('.l-score')).toHaveAttribute('data-solved', '0');
   });
 
   test('a foto vira o mago e volta', async ({ page }) => {
@@ -278,48 +410,6 @@ test.describe('landing: pixel art que aparece e some', () => {
     expect(await reach('mage')).toBe(true);
     expect(await reach('photo')).toBe(true);
   });
-
-  test('pausar tira tudo da tela na hora e vale também no jogo', async ({ page }) => {
-    await page.clock.install();
-    await page.goto('/');
-    for (let i = 0; i < 20 && !(await guests(page).count()); i++) await page.clock.runFor(500);
-    await expect(guests(page)).not.toHaveCount(0);
-    await page.getByRole('button', { name: 'Pausar animações' }).evaluate((button: HTMLElement) => button.click());
-    await expect(guests(page)).toHaveCount(0);
-    await page.clock.runFor(30_000);
-    await expect(guests(page)).toHaveCount(0);
-    await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
-    await page.goto('/jogo');
-    expect((await htmlData(page)).motion).toBe('reduced');
-  });
-
-  test('nenhum lugar reservado encosta em texto, link, botão ou foto', async ({ page, isMobile }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const width of isMobile ? [360, 390, 760] : [900, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/');
-      const hits = await page.evaluate(() => {
-        const spots = [...document.querySelectorAll('[data-spot]')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
-        const things: { name: string; box: DOMRect }[] = [...document.querySelectorAll('a, button, img, .l-diorama')].map((el) => ({
-          name: el.textContent || el.tagName,
-          box: el.getBoundingClientRect(),
-        }));
-        const walker = document.createTreeWalker(document.querySelector('.l-page')!, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          // Texto só para leitores de tela: não ocupa lugar na página.
-          if (walker.currentNode.parentElement!.closest('.sr-only')) continue;
-          const range = document.createRange();
-          range.selectNodeContents(walker.currentNode);
-          for (const box of range.getClientRects()) things.push({ name: walker.currentNode.textContent!, box });
-        }
-        const touching = (a: DOMRect, b: DOMRect) =>
-          b.width > 1 && b.height > 1 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-        return { spots: spots.length, hits: things.filter(({ box }) => spots.some((spot) => touching(spot, box))).map(({ name }) => name) };
-      });
-      expect(hits.spots, `${width}px`).toBeGreaterThan(3);
-      expect(hits.hits, `${width}px`).toEqual([]);
-    }
-  });
 });
 
 test.describe('landing com movimento reduzido', () => {
@@ -328,7 +418,7 @@ test.describe('landing com movimento reduzido', () => {
     await page.clock.install();
     await page.goto('/');
     await page.clock.runFor(40_000);
-    await expect(page.locator('[data-guest]')).toHaveCount(0);
+    await expect(page.locator('[data-visitor]')).toHaveCount(0);
     await expect(page.locator('[data-portrait]')).toHaveAttribute('data-portrait', 'photo');
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });

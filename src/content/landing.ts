@@ -3,6 +3,8 @@
 
 export const hero = {
   title: 'Faço seus sistemas conversarem e tiro o trabalho repetitivo das suas mãos.',
+  /** Trecho do título que o rebocador puxa (visitors/scenes.ts). */
+  tow: 'o trabalho repetitivo',
   lead: "Sou Samuel D' Siqueira, desenvolvedor e Analista de Sistemas no SENAI Soluções Digitais. Como consultor, crio automações, integrações, sistemas web e agentes de IA.",
 } as const;
 
