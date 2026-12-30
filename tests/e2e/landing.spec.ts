@@ -240,18 +240,20 @@ const playScene = (page: Page, id: string, anchor: string, rate = 5) =>
       }
       const touches = (a: DOMRect, b: DOMRect) => b.width > 1 && b.height > 1 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
-      const paths = new Map<Element, { name: string; first: DOMRect; last: DOMRect }>();
+      const paths = new Map<Element, { name: string; first: DOMRect; last: DOMRect; at: number; speed: number; gone: number }>();
       const spoken = new Set<string>();
       let covered = 0;
       let wide = 0;
       let running = true;
       const watch = () => {
+        const now = performance.now();
         for (const el of document.querySelectorAll<SVGElement>('[data-visitor]')) {
           const box = el.getBoundingClientRect();
           const path = paths.get(el);
-          if (path) path.last = box;
-          else paths.set(el, { name: el.dataset.visitor!, first: box, last: box });
+          if (path) Object.assign(path, { speed: (box.left - path.last.left) / Math.max(1, now - path.at), last: box, at: now });
+          else paths.set(el, { name: el.dataset.visitor!, first: box, last: box, at: now, speed: 0, gone: 0 });
         }
+        for (const [el, path] of paths) if (!el.isConnected) path.gone ||= now;
         for (const el of document.querySelectorAll<SVGElement>('[data-speech]')) {
           spoken.add(el.dataset.speech!);
           const box = el.getBoundingClientRect();
@@ -265,10 +267,14 @@ const playScene = (page: Page, id: string, anchor: string, rate = 5) =>
       await over;
       running = false;
       const outside = (box: DOMRect) => box.left >= innerWidth - 1 || box.right <= 1;
-      // Acelerada, a cena anda dezenas de pixels por quadro: o último visto pode ser pouco antes da borda.
-      const byTheEdge = (box: DOMRect) => box.right >= innerWidth - 60 || box.left <= 60;
+      // Acelerada, a cena anda dezenas de pixels por quadro, e um quadro pode atrasar: vale onde ele estaria ao
+      // sumir, na velocidade em que ia. Quem some parado no meio da tela não passa.
+      const byTheEdge = ({ last, speed, at, gone }: { last: DOMRect; speed: number; at: number; gone: number }) => {
+        const ahead = speed * ((gone || performance.now()) - at);
+        return last.right + ahead >= innerWidth - 60 || last.left + ahead <= 60;
+      };
       return {
-        visitors: [...paths.values()].map(({ name, first, last }) => ({ name, cameFromSide: outside(first), leftBySide: byTheEdge(last) })),
+        visitors: [...paths.values()].map((path) => ({ name: path.name, cameFromSide: outside(path.first), leftBySide: byTheEdge(path) })),
         spoken: [...spoken],
         covered,
         wide,
