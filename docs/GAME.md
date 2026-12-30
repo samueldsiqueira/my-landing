@@ -84,3 +84,17 @@ node scripts/og/render.mjs   # imagens de compartilhamento da landing e do jogo
 ```
 
 `?qa=1` expõe `window.__stage` (`go`, `finish`, `phase`, `seek(ms)`, `play`).
+
+## O jogo novo (prévia)
+
+`/jogo/previa` é a primeira fase do jogo que vai substituir este, fora do Google até ser aprovada. O porquê e as
+regras estão em `docs/superpowers/specs/2026-12-30-jogo-de-verdade-design.md`.
+
+- **Motor:** `src/play/`, sem dependência e sem React. Canvas em pixels do mundo (`Game.resize` escolhe um
+  aumento inteiro), passo fixo de 1/120 s. `game.ts` junta mago, chamados, magia e missão; `scenery.ts` desenha as
+  camadas e passa do amanhecer para o dia e a tarde conforme a câmera anda.
+- **Tela:** `src/components/play/Play.tsx` tem placar, dicas, falas e botões de toque, em HTML. O layout raiz é
+  `src/app/(play)`, separado do jogo atual.
+- **Arte:** `scripts/pixel/play/`, gerada por `npm run sprites` em `public/play`. O mapa da fase (pisos, guichês,
+  praça) sai do mesmo lugar, em `src/play/art.json`: desenho e colisão nunca se separam.
+- **QA:** com `?qa=1`, `window.__play` expõe o jogo e a entrada. `tests/e2e/play.spec.ts` joga a missão inteira.

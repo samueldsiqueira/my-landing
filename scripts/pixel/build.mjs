@@ -10,6 +10,7 @@ import * as P from './props.mjs';
 import { writeDither } from './dither.mjs';
 import { SCENES, SCENE_FRAMES } from './scenes.mjs';
 import { NEBULAS } from './nebula.mjs';
+import { buildPlay } from './play/build.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../public/game');
 const save = (name, pix) => pix.save(join(out, `${name}.png`));
@@ -72,5 +73,8 @@ for (const [name, draw] of Object.entries(NEBULAS)) draw().save(join(out, `../la
 
 // Máscaras com que a foto se desfaz e vira o mago.
 writeDither(join(dirname(fileURLToPath(import.meta.url)), '../../src/components/landing/dither.css'));
+
+// Arte do jogo novo (public/play).
+buildPlay();
 
 console.log(`arte gerada em ${out}`);
