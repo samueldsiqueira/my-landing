@@ -132,10 +132,12 @@ export default async function TextPage() {
         <Skills />
       </section>
 
-      <section aria-labelledby="projetos-t">
-        <h2 id="projetos-t">Projetos no ar</h2>
-        <Projects result={projects} />
-      </section>
+      {projects.projects.length > 0 && (
+        <section aria-labelledby="projetos-t">
+          <h2 id="projetos-t">Projetos no ar</h2>
+          <Projects result={projects} />
+        </section>
+      )}
 
       <section id="contato" aria-labelledby="contato-t">
         <h2 id="contato-t">{contact.title}</h2>

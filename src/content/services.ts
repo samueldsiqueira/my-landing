@@ -9,6 +9,8 @@ export interface Service {
   result: string;
   /** De onde vem a experiência. */
   proof: string;
+  /** Usado no lugar de `proof` quando a seção "Projetos no ar" está na página. */
+  proofWithProjects?: string;
   tools: string[];
   /** Texto do link e começo da conversa no WhatsApp. */
   ask: string;
@@ -39,7 +41,8 @@ export const services: Service[] = [
     id: 'web',
     name: 'Sites e sistemas web',
     result: 'Do levantamento de requisitos ao sistema no ar.',
-    proof: 'Veja: este site, o jogo que vive nele e os projetos no ar, mais abaixo.',
+    proof: 'Veja: este site e o jogo que vive nele.',
+    proofWithProjects: 'Veja: este site, o jogo que vive nele e os projetos no ar, mais abaixo.',
     tools: ['TypeScript', 'React', 'Next.js', 'Node.js'],
     ask: 'Falar sobre um site ou sistema',
     message: 'Olá, Samuel! Vi o seu site e quero criar um site ou sistema.',

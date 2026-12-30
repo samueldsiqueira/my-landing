@@ -35,7 +35,7 @@ atualizados a cada hora (ISR). O token nunca vai para o navegador.
    na Vercel e/ou em `.env.local`. **Não use o prefixo `NEXT_PUBLIC_`.**
 3. Opcional: ajuste títulos, descrições, ordem ou oculte projetos em `src/content/projects.ts`.
 
-Sem token, o mural mostra um convite para os repositórios no GitHub. Para testar o mural sem rede, gere o build com `PROJECTS_FIXTURE=1` (projetos de exemplo) ou
+Sem token, ou sem nenhum projeto no ar, a landing e a versão em texto não mostram a seção de projetos, e o mural do jogo aponta para o GitHub. Com um token válido, tudo volta sozinho no próximo deploy. Para testar o mural sem rede, gere o build com `PROJECTS_FIXTURE=1` (projetos de exemplo) ou
 `PROJECTS_FIXTURE=error` (falha da API); nunca defina essa variável em produção.
 
 ## Conteúdo

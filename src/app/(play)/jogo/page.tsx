@@ -26,6 +26,7 @@ function Magic() {
 
 export default async function GamePage() {
   const projects = await getProjects();
+  const live = projects.projects.length > 0;
   return (
     <>
       <noscript>
@@ -39,12 +40,12 @@ export default async function GamePage() {
       <Play
         name={person.name}
         stops={stops}
-        captions={captions}
+        captions={live ? captions : { ...captions, projetos: { ...captions.projetos, text: 'Meus projetos no GitHub' } }}
         anchors={anchors}
         facts={facts}
         panels={{
           grimorio: { title: 'Grimório', body: <Magic /> },
-          projetos: { title: 'Projetos no ar', body: <Projects result={projects} /> },
+          projetos: { title: live ? 'Projetos no ar' : 'Projetos', body: <Projects result={projects} /> },
           contato: { title: stages.find((s) => s.id === 'contato')!.title, body: <Contact /> },
         }}
       />

@@ -3,7 +3,7 @@ import { afterPath, contactLanding, hero, path, play, startup } from '@/content/
 import { education, jobs, person, skillGroups } from '@/content/profile';
 import { services, whatsappLink } from '@/content/services';
 import { formatDuration, formatMonth } from '@/lib/dates';
-import type { ProjectsResult } from '@/lib/vercel';
+import type { Project, ProjectsResult } from '@/lib/vercel';
 import { CopyEmailLink } from './CopyEmailLink';
 import { MotionSwitch } from './MotionSwitch';
 import { Portrait } from './Portrait';
@@ -52,7 +52,7 @@ function Hero() {
   );
 }
 
-function Services() {
+function Services({ withProjects }: { withProjects: boolean }) {
   return (
     <section id="servicos" className="l-section" aria-labelledby="servicos-titulo">
       <div className="l-head">
@@ -67,7 +67,7 @@ function Services() {
             <div className="l-service-text">
               <h3>{service.name}</h3>
               <p className="l-result">{service.result}</p>
-              <p>{service.proof}</p>
+              <p>{(withProjects && service.proofWithProjects) || service.proof}</p>
               <p className="l-tools">Com {new Intl.ListFormat('pt-BR').format(service.tools)}.</p>
               <a className="l-link" href={whatsappLink(service.message)} {...external}>
                 {service.ask}
@@ -170,28 +170,13 @@ function Startup() {
   );
 }
 
-function Projects({ result }: { result: ProjectsResult }) {
+function Projects({ projects }: { projects: Project[] }) {
   return (
     <section id="projetos" className="l-section" aria-labelledby="projetos-titulo">
       <div className="l-head">
         <h2 id="projetos-titulo">Projetos no ar</h2>
       </div>
-      {result.projects.length > 0 ? (
-        <ProjectPager projects={result.projects.map(({ id, title, url }) => ({ id, title, url }))} />
-      ) : (
-        <p className="l-empty">
-          A lista de projetos não está disponível agora. Enquanto isso, veja{' '}
-          <a className="l-link" href="/jogo">
-            o jogo que fiz sobre a minha carreira
-          </a>{' '}
-          ou{' '}
-          <a className="l-link" href={person.github} {...external}>
-            o meu GitHub
-            <NewTab />
-          </a>
-          .
-        </p>
-      )}
+      <ProjectPager projects={projects.map(({ id, title, url }) => ({ id, title, url }))} />
     </section>
   );
 }
@@ -268,6 +253,8 @@ function Contact({ year }: { year: number }) {
 
 /** A landing page: a oferta, a experiência como prova, os projetos, o jogo como convite e o contato. */
 export function Landing({ projects, asOf }: { projects: ProjectsResult; asOf: string }) {
+  // Sem projetos para mostrar, a seção, o item do menu e a menção no serviço somem juntos.
+  const withProjects = projects.projects.length > 0;
   return (
     <div className="l-root">
       <div className="l-nebula" aria-hidden="true" />
@@ -276,13 +263,13 @@ export function Landing({ projects, asOf }: { projects: ProjectsResult; asOf: st
         <a className="l-skip" href="#conteudo">
           Pular para o conteúdo
         </a>
-        <TopBar name={person.name} whatsapp={whatsappLink(contactLanding.message)} />
+        <TopBar name={person.name} withProjects={withProjects} whatsapp={whatsappLink(contactLanding.message)} />
         <main id="conteudo" tabIndex={-1}>
           <Hero />
-          <Services />
+          <Services withProjects={withProjects} />
           <Experience asOf={asOf} />
           <Startup />
-          <Projects result={projects} />
+          {withProjects && <Projects projects={projects.projects} />}
           <Play />
         </main>
         <Contact year={Number(asOf.slice(0, 4))} />
