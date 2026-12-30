@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { FaWhatsapp } from 'react-icons/fa6';
 
 /**
  * Cabeçalho fixo. O contato está sempre à mão: enquanto o botão dourado da abertura está na tela, o
@@ -32,6 +33,7 @@ export function TopBar({ name, whatsapp, withProjects }: { name: string; whatsap
         Jogar
       </a>
       <a className="l-top-whats" data-quiet={quiet ? '' : undefined} href={whatsapp} target="_blank" rel="noopener noreferrer">
+        <FaWhatsapp aria-hidden="true" focusable="false" />
         WhatsApp
         <span className="sr-only"> (abre em nova aba)</span>
       </a>

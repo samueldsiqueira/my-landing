@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { afterPath, contactLanding, hero, path, startup } from '../../src/content/landing';
 import { education, jobs, person, skillGroups } from '../../src/content/profile';
+import { channels } from '../../src/content/channels';
 import { services, whatsappLink } from '../../src/content/services';
 
 const visibleProjects = (page: Page) => page.locator('.l-projects li:visible');
@@ -41,6 +42,45 @@ test.describe('landing: conteúdo', () => {
     }
     // Na abertura, depois da experiência e no contato.
     await expect(page.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveCount(3);
+  });
+
+  test('todo link de WhatsApp, e-mail, LinkedIn e GitHub tem ícone, e o nome continua escrito', async ({ page }) => {
+    await page.goto('/');
+    const site = 'a[href*="wa.me"], a[href^="mailto:"], a[href*="linkedin.com"], a[href*="github.com"]';
+    const withIcon = async (el: Locator) => {
+      await expect(el.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+      const box = (await el.locator('svg').boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(16);
+    };
+    // Fora do rodapé, o ícone vai dentro do link: topo, três botões dourados e um por serviço.
+    const links = page.locator(`:is(${site}):not(.l-contact-ways li a)`);
+    await expect(links).toHaveCount(1 + 3 + services.length);
+    for (const link of await links.all()) {
+      await withIcon(link);
+      expect((await link.innerText()).trim()).not.toBe('');
+    }
+    const foot = page.locator('.l-contact-ways li');
+    await expect(foot).toHaveCount(channels.length);
+    for (const [i, { label, detail, href }] of channels.entries()) {
+      await withIcon(foot.nth(i));
+      await expect(foot.nth(i)).toContainText(label);
+      await expect(foot.nth(i).getByRole('link', { name: `${label}: ${detail}` })).toHaveAttribute('href', href);
+    }
+  });
+
+  test('no celular estreito, o topo inteiro cabe na tela', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'só no celular');
+    await page.goto('/');
+    // A página corta o que passa da borda, então a largura da rolagem não acusa: mede cada item.
+    for (const width of [320, 360, 375, 390, 412]) {
+      await page.setViewportSize({ width, height: 700 });
+      for (const item of await page.locator('.l-top > :visible').all()) {
+        const box = (await item.boundingBox())!;
+        expect(box.x, `${width}px`).toBeGreaterThanOrEqual(16);
+        expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width - 16);
+      }
+      await expect(page.locator('.l-top-play')).toBeVisible({ visible: width >= 360 });
+    }
   });
 
   test('o WhatsApp acompanha a página: discreto na abertura, dourado depois dela', async ({ page }) => {
