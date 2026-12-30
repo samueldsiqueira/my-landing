@@ -1,5 +1,8 @@
 # A Jornada do Mago — como o jogo funciona
 
+O jogo mora em `/jogo` (`src/app/(jogo)`), com layout raiz próprio. A landing page está em
+[`LANDING.md`](LANDING.md).
+
 A página conta a carreira de Samuel como um jogo: o herói (um mago chibi) segue um caminho,
 cada etapa é uma missão, e cada missão concluída dá XP e atributos. A página não rola: o que
 muda é o caminho e o cenário em volta.
@@ -77,7 +80,7 @@ node scripts/qa/capture.mjs --scenes indra --vp desk,mob --out /tmp/qa
 node scripts/qa/capture.mjs --scenes indra --from origem --vp desk --frames 1,6,12,18,24,30 --out /tmp/qa
 node scripts/qa/capture.mjs --scenes contato --from inicio --vp desk,mob --frames 3,9,11,17,21,27 --out /tmp/qa  # teleporte
 node scripts/qa/capture.mjs --mode read --vp desk,mob --out /tmp/qa
-node scripts/og/render.mjs   # imagem de compartilhamento a partir da tela de título
+node scripts/og/render.mjs   # imagens de compartilhamento da landing e do jogo
 ```
 
 `?qa=1` expõe `window.__stage` (`go`, `finish`, `phase`, `seek(ms)`, `play`).

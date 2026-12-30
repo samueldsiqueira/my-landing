@@ -57,9 +57,3 @@ export const services: Service[] = [
 
 /** Link do WhatsApp com a mensagem já escrita. */
 export const whatsappLink = (text: string) => `${person.whatsapp.href}?text=${encodeURIComponent(text)}`;
-
-/** Startup do Samuel: não é emprego nem cliente, por isso fica fora de `jobs`. */
-export const startup = {
-  name: 'Pedra Negra Agrosystems',
-  text: 'Startup que fundei com dois sócios, com projetos de automação em andamento.',
-} as const;

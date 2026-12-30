@@ -25,7 +25,7 @@ test.describe('jornada (desktop)', () => {
     await settle(page);
     await page.keyboard.press('ArrowUp');
     await waitScene(page, 'inicio');
-    await expect(page).toHaveURL(/\/\?qa=1$/);
+    await expect(page).toHaveURL(/\/jogo\?qa=1$/);
   });
 
   test('um gesto de trackpad (com inércia) avança exatamente uma etapa', async ({ page }) => {
@@ -94,7 +94,7 @@ test.describe('jornada (desktop)', () => {
   test('links profundos, aliases antigos e em português e hashchange', async ({ page }) => {
     await openStage(page, '#senai');
     expect(await currentScene(page)).toBe('senai');
-    await page.goto('/?qa=1#contact');
+    await page.goto('/jogo?qa=1#contact');
     await page.reload();
     await page.waitForFunction(() => !document.documentElement.dataset.boot);
     expect(await currentScene(page)).toBe('contato');

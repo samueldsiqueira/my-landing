@@ -1,11 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
-type Status = 'idle' | 'copied' | 'failed';
-
-/** Tempo que o aviso "E-mail copiado" fica na tela. */
-const NOTICE_MS = 4000;
+import { useCopyEmail } from '@/lib/useCopyEmail';
 
 /**
  * "Copiar e-mail": copia o endereço e mostra um aviso de item obtido; o anúncio para leitores
@@ -13,24 +8,7 @@ const NOTICE_MS = 4000;
  * Sem JS o botão não aparece (CSS): o endereço continua visível no pergaminho de e-mail.
  */
 export default function CopyEmail({ email }: { email: string }) {
-  const [status, setStatus] = useState<Status>('idle');
-  const [count, setCount] = useState(0);
-  const timer = useRef(0);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    window.clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(email);
-      setStatus('copied');
-      setCount((n) => n + 1);
-      timer.current = window.setTimeout(() => setStatus('idle'), NOTICE_MS);
-    } catch {
-      setStatus('failed');
-      setCount((n) => n + 1);
-    }
-  };
+  const { status, count, copy } = useCopyEmail(email);
 
   return (
     <div className="g-copywrap">

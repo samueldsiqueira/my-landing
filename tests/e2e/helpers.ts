@@ -9,7 +9,7 @@ export const currentScene = async (page: Page) => (await htmlData(page)).scene;
 
 /** Abre a página no modo cenas e espera o React hidratar (o Director remove data-boot). */
 export async function openStage(page: Page, hash = '') {
-  await page.goto(`/?qa=1${hash}`);
+  await page.goto(`/jogo?qa=1${hash}`);
   await page.waitForFunction(() => !document.documentElement.dataset.boot && window.__stage);
 }
 

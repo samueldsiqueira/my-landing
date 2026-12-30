@@ -1,0 +1,851 @@
+/* =========================================================================
+   Landing page. Noite roxa, letras grandes, e pixel art que aparece e some.
+   Dourado só no botão do WhatsApp; ciano nos links e no emprego de hoje.
+   ========================================================================= */
+.l-page {
+  --night: #150f2e;
+  --dusk: #231849;
+  --violet: #6534c4;
+  --line: #43337a;
+  --ink: #f6f2ff;
+  --mist: #c3b7e4;
+  --gold: #f6c853;
+  --cyan: #5ff2e2;
+  --gutter: clamp(16px, 4.5vw, 72px);
+  --gap: clamp(64px, 9vw, 136px);
+
+  max-width: 1520px;
+  margin: 0 auto;
+  overflow-x: clip;
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--night);
+}
+
+.l-page :focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+.l-page main:focus {
+  outline: none;
+}
+
+.l-page :is(h1, h2, .l-year, .l-service-name h3) {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-stretch: 82%;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.l-page h2 {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 0.98;
+}
+
+.l-page h3 {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.l-skip {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  color: var(--night);
+  background: var(--cyan);
+  translate: 0 -200%;
+}
+
+.l-skip:focus {
+  translate: 0 0;
+}
+
+/* Sem JavaScript não há data-motion: some o que só funciona com ele. */
+html:not([data-motion]) [data-js-only] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- topo */
+.l-top {
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 20px var(--gutter);
+}
+
+.l-name {
+  margin-right: auto;
+  font-weight: 650;
+}
+
+.l-top nav {
+  display: none;
+  gap: 28px;
+}
+
+.l-top :is(nav a, .l-top-play) {
+  padding: 10px 0;
+  text-underline-offset: 6px;
+}
+
+.l-top :is(nav a, .l-top-play):hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+.l-top-play {
+  color: var(--cyan);
+}
+
+@media (min-width: 760px) {
+  .l-top nav {
+    display: flex;
+  }
+}
+
+/* ---------------------------------------------------------------- botões e links */
+.l-whats,
+.l-outline {
+  display: inline-block;
+  padding: 15px 26px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.l-whats {
+  color: #1d1230;
+  background: var(--gold);
+}
+
+.l-whats:hover {
+  background: #ffdc7d;
+}
+
+.l-outline {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--mist);
+}
+
+.l-outline:hover {
+  color: var(--night);
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.l-link {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.l-link:hover {
+  text-decoration-thickness: 3px;
+}
+
+.l-textbutton {
+  padding: 4px 0;
+  color: var(--mist);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.l-textbutton:hover {
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- abertura */
+.l-hero {
+  display: grid;
+  gap: 48px;
+  padding: clamp(24px, 5vw, 56px) var(--gutter) 0;
+}
+
+.l-hero h1 {
+  font-size: clamp(2.5rem, 10.5vw, 4rem);
+  line-height: 0.96;
+}
+
+.l-lead {
+  max-width: 38rem;
+  margin-top: 28px;
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  color: var(--mist);
+}
+
+.l-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.l-hero-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.l-portrait {
+  position: relative;
+  width: min(100%, 360px);
+  aspect-ratio: 640 / 729;
+  overflow: hidden;
+  background: var(--violet);
+  --cell: 10px;
+}
+
+.l-photo,
+.l-mage {
+  position: absolute;
+  inset: 0;
+}
+
+.l-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.l-mage {
+  background: url(/game/portrait.png) center bottom / 100% auto no-repeat;
+  image-rendering: pixelated;
+}
+
+@media (min-width: 900px) {
+  .l-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 29vw, 430px);
+    gap: 0 clamp(32px, 5vw, 88px);
+    min-height: min(calc(100svh - 84px), 820px);
+  }
+
+  .l-hero-text {
+    align-self: center;
+    padding-bottom: 56px;
+  }
+
+  .l-hero h1 {
+    font-size: clamp(3.25rem, 7.3vw, 7rem);
+    line-height: 0.92;
+  }
+
+  .l-hero-side {
+    align-self: end;
+  }
+
+  .l-portrait {
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------- seções */
+.l-section {
+  padding: var(--gap) var(--gutter) 0;
+}
+
+.l-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+/* ---------------------------------------------------------------- serviços */
+.l-services {
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.l-services > li {
+  display: grid;
+  gap: 18px;
+  padding: clamp(24px, 3vw, 40px) 0;
+  border-top: 1px solid var(--line);
+}
+
+.l-service-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.l-service-name h3 {
+  font-size: clamp(1.75rem, 3.3vw, 2.875rem);
+  line-height: 1.02;
+}
+
+.l-service-text {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 40rem;
+  color: var(--mist);
+}
+
+.l-result {
+  font-size: 1.1875rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.l-service-text .l-link {
+  padding: 6px 0;
+}
+
+@media (min-width: 900px) {
+  .l-services > li {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 48px;
+  }
+}
+
+/* ---------------------------------------------------------------- experiência: o caminho */
+.l-path {
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.l-path > li {
+  position: relative;
+  padding: 0 0 48px 32px;
+  color: var(--mist);
+}
+
+/* O caminho é uma trilha de pixels: um quadradinho cheio em cada parada. */
+.l-path > li::before,
+.l-path > li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.l-path > li::before {
+  top: 16px;
+  bottom: -16px;
+  left: 4px;
+  width: 4px;
+  background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 12px);
+}
+
+.l-path > li::after {
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  background: var(--mist);
+}
+
+.l-path > li[data-now]::before {
+  display: none;
+}
+
+.l-path > li[data-now]::after {
+  background: var(--cyan);
+}
+
+.l-year {
+  font-size: clamp(3.25rem, 7vw, 6rem);
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+[data-now] .l-year {
+  color: var(--cyan);
+}
+
+.l-path h3 {
+  margin-top: 18px;
+  font-size: 1.375rem;
+  color: var(--ink);
+}
+
+.l-role {
+  color: var(--ink);
+}
+
+.l-path p:not(.l-year, .l-role) {
+  max-width: 24rem;
+  margin-top: 12px;
+}
+
+.l-when {
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 900px) {
+  .l-path {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .l-path > li {
+    padding: 44px 40px 0 0;
+  }
+
+  .l-path > li::before {
+    inset: 4px 0 auto 0;
+    width: auto;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 12px);
+  }
+
+  .l-path > li::after {
+    top: 0;
+    left: 0;
+  }
+}
+
+.l-background {
+  display: grid;
+  gap: 40px;
+  margin-top: clamp(40px, 6vw, 88px);
+  color: var(--mist);
+}
+
+.l-background h3 {
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.l-background dl {
+  display: grid;
+  gap: 14px 40px;
+}
+
+.l-background dt {
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .l-background {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0;
+  }
+
+  /* Mesmas colunas do caminho, logo acima. */
+  .l-background dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+  }
+
+  .l-background > div:first-child,
+  .l-background dl > div {
+    padding-right: 40px;
+  }
+}
+
+/* ---------------------------------------------------------------- startup */
+.l-startup {
+  display: grid;
+  gap: 28px;
+  margin-top: var(--gap);
+  padding-block: clamp(40px, 5vw, 80px);
+  background: var(--dusk);
+}
+
+.l-startup > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.l-startup h2 {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.l-startup p {
+  max-width: 30rem;
+  font-size: 1.1875rem;
+}
+
+.l-startup h3 {
+  margin-top: 28px;
+  font-size: 1.0625rem;
+  color: var(--mist);
+}
+
+.l-startup li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.l-startup .l-spot {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .l-startup {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 48px;
+  }
+
+  .l-startup .l-spot {
+    display: block;
+    height: auto;
+    min-height: 100px;
+    margin-top: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- projetos */
+.l-projects {
+  display: grid;
+  gap: 0 48px;
+  align-content: start;
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.l-projects a {
+  display: grid;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.l-projects strong {
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.l-projects a > span:not(.sr-only) {
+  overflow: hidden;
+  color: var(--mist);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.l-projects a:hover strong {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+html[data-motion] .l-projects li[data-off] {
+  display: none;
+}
+
+/* A última página pode ter menos itens: a altura fica a mesma e a página não pula. */
+html[data-motion] .l-projects[data-paged] {
+  min-height: calc(6 * 5.75rem);
+}
+
+.l-pager,
+.l-pager ul {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.l-pager {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 28px;
+}
+
+.l-pager button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.l-pager button:hover:not(:disabled) {
+  color: var(--cyan);
+}
+
+.l-pager button:disabled {
+  color: #8d80b8;
+  cursor: default;
+}
+
+.l-pager [aria-current] {
+  color: var(--night);
+  background: var(--ink);
+}
+
+.l-pager [aria-current]:hover:not(:disabled) {
+  color: var(--night);
+}
+
+.l-empty {
+  max-width: 36rem;
+  margin-top: 28px;
+  font-size: 1.1875rem;
+  color: var(--mist);
+}
+
+@media (min-width: 760px) {
+  .l-projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-motion] .l-projects[data-paged] {
+    min-height: calc(3 * 5.75rem);
+  }
+}
+
+/* ---------------------------------------------------------------- convite para o jogo */
+.l-play {
+  --px: 3px;
+
+  position: relative;
+  display: grid;
+  align-items: start;
+  min-height: 620px;
+  margin-top: var(--gap);
+  padding: 24px var(--gutter);
+  overflow: hidden;
+}
+
+.l-play-box {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 27rem;
+  padding: clamp(22px, 3vw, 36px);
+  background: var(--night);
+}
+
+.l-play-box h2 {
+  font-family: var(--font-pixel), monospace;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: 0;
+}
+
+.l-play-box p {
+  color: var(--mist);
+}
+
+.l-scene,
+.l-scene > span,
+.l-strip {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.l-scene {
+  inset: 0;
+}
+
+.l-scene .l-scene-far {
+  inset: auto 0 calc(30 * var(--px));
+  height: calc(150 * var(--px));
+  background-repeat: repeat-x;
+  background-size: calc(320 * var(--px)) 100%;
+}
+
+.l-scene .l-scene-ground {
+  inset: auto 0 0;
+  height: calc(40 * var(--px));
+  background-repeat: repeat-x;
+  background-size: calc(160 * var(--px)) 100%;
+}
+
+.l-scene .l-scene-house {
+  right: 6%;
+  bottom: calc(34 * var(--px));
+  width: calc(76 * var(--px));
+  height: calc(70 * var(--px));
+  background-size: 100% 100%;
+}
+
+.l-scene .l-scene-hero {
+  right: calc(6% + 84 * var(--px));
+  bottom: calc(18 * var(--px));
+  width: calc(40 * var(--px));
+  height: calc(54 * var(--px));
+  overflow: hidden;
+}
+
+.l-strip {
+  inset: 0 auto 0 0;
+  background-size: 100% 100%;
+}
+
+.l-scene-hero .l-strip {
+  width: 800%;
+}
+
+html[data-motion='full'] .l-scene-hero .l-strip {
+  animation: l-idle 1200ms steps(2) infinite;
+}
+
+@media (min-width: 900px) {
+  .l-play {
+    --px: 4px;
+
+    align-items: center;
+    min-height: 640px;
+  }
+}
+
+/* ---------------------------------------------------------------- contato */
+.l-contact {
+  display: grid;
+  gap: 36px;
+  padding-bottom: 28px;
+}
+
+.l-contact h2 {
+  max-width: 14ch;
+  font-size: clamp(2.75rem, 8vw, 7rem);
+  line-height: 0.94;
+}
+
+.l-contact-ways {
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+}
+
+.l-contact-ways ul {
+  display: grid;
+  gap: 10px;
+  color: var(--mist);
+}
+
+.l-contact-ways .l-link {
+  overflow-wrap: anywhere;
+}
+
+.l-copystatus {
+  margin-left: 8px;
+  color: var(--ink);
+}
+
+.l-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: clamp(24px, 5vw, 72px);
+  padding-top: 20px;
+  font-size: 0.9375rem;
+  color: var(--mist);
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .l-contact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    column-gap: 48px;
+  }
+
+  .l-foot {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------------------------------------------------------------- pixel art que aparece e some */
+.l-spot {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 76px;
+  pointer-events: none;
+}
+
+.l-head .l-spot + .l-spot {
+  display: none;
+}
+
+.l-spot-hero {
+  flex: none;
+  width: 100%;
+}
+
+.l-service-name .l-spot {
+  display: none;
+}
+
+.l-guest {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.l-guest-art,
+.l-guest-hero,
+.l-guest-portal {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.l-guest-art {
+  inset: 0;
+}
+
+.l-guest-portal {
+  left: 0;
+  width: calc(26 * var(--cell));
+  height: calc(52 * var(--cell));
+}
+
+.l-guest-hero {
+  right: 0;
+  width: calc(40 * var(--cell));
+  height: calc(54 * var(--cell));
+}
+
+@media (min-width: 900px) {
+  .l-spot {
+    height: 164px;
+  }
+
+  .l-head .l-spot + .l-spot,
+  .l-service-name .l-spot {
+    display: block;
+  }
+
+  .l-service-name .l-spot {
+    height: auto;
+    min-height: 84px;
+    margin-top: 16px;
+  }
+
+  .l-contact .l-spot {
+    align-self: end;
+  }
+}
+
+.l-lost {
+  min-height: 100svh;
+}
+
+.l-lost h1 {
+  max-width: 12ch;
+  margin-bottom: 24px;
+  font-size: clamp(2.75rem, 8vw, 7rem);
+  line-height: 0.94;
+}
+
+@keyframes l-frames {
+  to {
+    translate: -100% 0;
+  }
+}
+
+/* Folha do herói: 8 quadros, e parado são os dois primeiros. */
+@keyframes l-idle {
+  to {
+    translate: -25% 0;
+  }
+}
+
+@media print {
+  .l-play,
+  .l-spot,
+  .l-pager,
+  [data-js-only] {
+    display: none !important;
+  }
+}

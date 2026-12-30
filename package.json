@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "sprites": "node scripts/pixel/build.mjs"
+    "sprites": "node scripts/pixel/build.mjs",
+    "photo": "node scripts/photo/build.mjs"
   },
   "dependencies": {
     "next": "16.3.8",
@@ -29,6 +30,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.3.8",
+    "sharp": "0.35.5",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   },
