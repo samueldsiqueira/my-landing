@@ -1060,6 +1060,10 @@ html[data-mode='stage'][data-motion='full'] .scene[data-leaving] .scene-scroll {
   color: var(--ui-ink);
 }
 
+.g-role {
+  font-size: 13px;
+}
+
 .g-badge {
   display: inline-block;
   margin-left: 8px;

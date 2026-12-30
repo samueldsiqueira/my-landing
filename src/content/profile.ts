@@ -1,4 +1,5 @@
 import type { IconType } from 'react-icons';
+import { DiMsqlServer } from 'react-icons/di';
 import { FaMasksTheater } from 'react-icons/fa6';
 import { TbGhost2, TbRocket } from 'react-icons/tb';
 import {
@@ -15,13 +16,16 @@ import {
   SiMoodle,
   SiNextdotjs,
   SiNodedotjs,
+  SiPhp,
   SiPostgresql,
+  SiPuppeteer,
   SiPython,
   SiRabbitmq,
   SiReact,
   SiSelenium,
   SiTypescript,
   SiUnity,
+  SiVuedotjs,
 } from 'react-icons/si';
 
 export const person = {
@@ -31,12 +35,10 @@ export const person = {
   roles: ['Desenvolvedor de Software', 'Analista de Sistemas', 'Especialista em IA'],
   summary: 'Analista de Sistemas e desenvolvedor de software. Integra sistemas nas áreas de saúde e educação e cria agentes de IA.',
   email: 'samueldsiqueira@gmail.com',
-  whatsapp: { display: '21 98113-4252', href: 'https://wa.me/5521981134252' },
+  whatsapp: { display: '(22) 99233-5107', href: 'https://wa.me/5522992335107' },
   linkedin: 'https://www.linkedin.com/in/samuel-d-siqueira',
   github: 'https://github.com/samueldsiqueira',
   githubUser: 'samueldsiqueira',
-  /** Linhas impressas na tira de formulário contínuo da abertura. */
-  printout: ['Saúde + sistemas', 'Agentes de IA', 'Desde 2017'],
 } as const;
 
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://my-landing-olive.vercel.app';
@@ -94,6 +96,7 @@ export const skillGroups: SkillGroup[] = [
       { name: 'TypeScript', icon: SiTypescript },
       { name: 'JavaScript', icon: SiJavascript },
       { name: 'Python', icon: SiPython },
+      { name: 'PHP', icon: SiPhp },
       { name: 'HTML', icon: SiHtml5 },
       { name: 'CSS', icon: SiCss },
     ],
@@ -104,6 +107,7 @@ export const skillGroups: SkillGroup[] = [
     items: [
       { name: 'React', icon: SiReact },
       { name: 'Next.js', icon: SiNextdotjs },
+      { name: 'Vue.js', icon: SiVuedotjs },
       { name: 'Node.js', icon: SiNodedotjs },
       { name: 'FastAPI', icon: SiFastapi },
     ],
@@ -131,6 +135,7 @@ export const skillGroups: SkillGroup[] = [
     label: 'Automação e testes',
     items: [
       { name: 'Playwright', icon: FaMasksTheater },
+      { name: 'Puppeteer', icon: SiPuppeteer },
       { name: 'Selenium', icon: SiSelenium },
     ],
   },
@@ -139,6 +144,7 @@ export const skillGroups: SkillGroup[] = [
     label: 'Dados, filas e infraestrutura',
     items: [
       { name: 'PostgreSQL', icon: SiPostgresql },
+      { name: 'SQL Server', icon: DiMsqlServer },
       { name: 'MariaDB', icon: SiMariadb },
       { name: 'RabbitMQ', icon: SiRabbitmq },
       { name: 'Docker', icon: SiDocker },
@@ -159,6 +165,8 @@ export interface Job {
   /** Mês de término no formato AAAA-MM; null para o emprego atual. */
   end: string | null;
   description: string[];
+  /** Funções na mesma empresa, da primeira para a última, com o mês em que cada uma começou. */
+  roles?: { title: string; start: string }[];
   note?: string;
 }
 
@@ -198,12 +206,16 @@ export const jobs: Job[] = [
     company: 'Indra',
     type: 'Tempo integral',
     location: 'Presencial',
-    start: '2017-12',
+    start: '2014-12',
     end: '2022-07',
+    roles: [
+      { title: 'Analista de Suporte Técnico', start: '2014-12' },
+      { title: 'Analista de Suporte Nível 2', start: '2017-12' },
+    ],
     description: [
       'Execução de suporte especializado em softwares Microsoft (ligados ao desenvolvimento, bibliotecas e extensões) para uma multinacional com mais de 50 mil funcionários.',
       'Atendimento personalizado para usuários lotados no Brasil, América Latina, USA e Europa.',
-      'Acompanhamento e análise de requisições, avaliando desvios com base no conceito de melhoria contínua (Gestão da Qualidade).',
+      'Acompanhamento e análise de mais de 20 requisições por dia, avaliando desvios com base no conceito de melhoria contínua (Gestão da Qualidade).',
       'Desenvolvimento de novos padrões e processos para otimização do atendimento.',
     ],
     note: 'Esta função engloba a função anterior de "Analista de Suporte Técnico".',

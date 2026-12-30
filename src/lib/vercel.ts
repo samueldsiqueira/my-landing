@@ -52,6 +52,27 @@ async function api<T>(path: string, auth: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+interface ProjectsPage {
+  projects?: ApiProject[];
+  /** `next` é um instante (número) ou um token de continuação (texto); null na última página. */
+  pagination?: { next?: number | string | null };
+}
+
+/** Todos os projetos da conta, página por página (a API devolve no máximo 100 por vez). */
+export async function listProjects(auth: string): Promise<ApiProject[]> {
+  const found = new Map<string, ApiProject>();
+  let cursor = '';
+  for (;;) {
+    const { projects = [], pagination } = await api<ProjectsPage>(`/v9/projects?limit=100${cursor}`, auth);
+    const before = found.size;
+    for (const project of projects) found.set(project.id, project);
+    const next = pagination?.next;
+    // Página sem projeto novo: a API está se repetindo, então não há o que buscar.
+    if (next === null || next === undefined || found.size === before) return [...found.values()];
+    cursor = typeof next === 'number' ? `&until=${next}` : `&from=${encodeURIComponent(next)}`;
+  }
+}
+
 const productionUrl = async (project: ApiProject, auth: string) => {
   const alias = project.targets?.production?.alias?.[0];
   if (alias) return `https://${alias}`;
@@ -165,6 +186,8 @@ const fixtureProjects = (): Project[] => {
       ['#0f2f2a', '#eef6f2', '#19a37a'],
     ),
     project('relatorios-automaticos', 'Relatórios automáticos de produção', null, null, false, null),
+    // Completam mais de uma página do mural da landing (6 por página).
+    ...Array.from({ length: 9 }, (_, i) => project(`exemplo-${i + 1}`, `Projeto de exemplo ${i + 1}`, null, 'nextjs', false, null)),
   ];
 };
 
@@ -175,7 +198,7 @@ export async function getProjects(): Promise<ProjectsResult> {
   if (!auth) return { status: 'unconfigured', projects: [] };
 
   try {
-    const { projects = [] } = await api<{ projects?: ApiProject[] }>('/v9/projects?limit=100', auth);
+    const projects = await listProjects(auth);
     const visible = projects.filter(
       (project) => !excludedProjects.includes(project.name) && !projectOverrides[project.name]?.hidden,
     );
