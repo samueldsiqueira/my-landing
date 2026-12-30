@@ -84,8 +84,8 @@ Me conte o que você quer resolver.   [WhatsApp] e-mail LinkedIn
     evolução de sistemas. Educação, em 2026: Moodle, realidade virtual e simuladores em Unity.
   - Formação: Tecnologia em ADS, Universidade Candido Mendes, fev/2022 – jul/2024 (sem escrever
     "graduado"). Tecnologias: lista compacta de `skillGroups`.
-- **Pedra Negra:** "Pedra Negra Agrosystems. Startup que fundei com dois sócios, com projetos de
-  automação em andamento."
+- **Pedra Negra:** "Startup que fundei com dois sócios. Criamos tecnologia para o campo." e três
+  temas em desenvolvimento. Os projetos são privados: nada além do tema de cada um.
 - **Contato:** "Me conte o que você quer resolver." WhatsApp, copiar e-mail, LinkedIn, GitHub.
 
 Cada serviço tem "Falar sobre …", que abre o WhatsApp com a mensagem já escrita sobre aquele

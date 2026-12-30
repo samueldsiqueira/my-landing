@@ -609,7 +609,7 @@ html[data-motion] .l-projects[data-paged] {
   background: var(--night);
 }
 
-.l-play-box h2 {
+.l-page .l-play .l-play-box h2 {
   font-family: var(--font-pixel), monospace;
   font-size: clamp(2rem, 4vw, 3rem);
   letter-spacing: 0;
@@ -646,7 +646,7 @@ html[data-motion] .l-projects[data-paged] {
 }
 
 .l-scene .l-scene-house {
-  right: 6%;
+  right: calc(-14 * var(--px));
   bottom: calc(34 * var(--px));
   width: calc(76 * var(--px));
   height: calc(70 * var(--px));
@@ -654,7 +654,7 @@ html[data-motion] .l-projects[data-paged] {
 }
 
 .l-scene .l-scene-hero {
-  right: calc(6% + 84 * var(--px));
+  right: calc(66 * var(--px));
   bottom: calc(18 * var(--px));
   width: calc(40 * var(--px));
   height: calc(54 * var(--px));
@@ -681,12 +681,20 @@ html[data-motion='full'] .l-scene-hero .l-strip {
     align-items: center;
     min-height: 640px;
   }
+
+  .l-scene .l-scene-house {
+    right: 6%;
+  }
+
+  .l-scene .l-scene-hero {
+    right: calc(6% + 84 * var(--px));
+  }
 }
 
 /* ---------------------------------------------------------------- contato */
 .l-contact {
   display: grid;
-  gap: 36px;
+  gap: 20px;
   padding-bottom: 28px;
 }
 
@@ -732,8 +740,8 @@ html[data-motion='full'] .l-scene-hero .l-strip {
 
 @media (min-width: 900px) {
   .l-contact {
+    gap: 36px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-    column-gap: 48px;
   }
 
   .l-foot {
