@@ -1,4 +1,4 @@
-// Cenas da landing: quatro serviços e a startup, dioramas de 104×48 com 12 quadros cada. Cada um mostra o
+// Cenas da landing: os serviços e a startup, dioramas de 104×48 com 12 quadros cada. Cada um mostra o
 // serviço acontecendo, com os personagens do jogo. O último quadro é o resultado pronto: é nele que
 // a cena descansa entre as repetições e o que aparece com movimento reduzido.
 import { Pix } from './lib.mjs';
@@ -150,6 +150,71 @@ const sheetOfPaper = (done) => {
   return s;
 };
 
+/** Sensores: esquenta, o termômetro avisa, a placa liga o ventilador e o slime volta a respirar. */
+const HEAT = [0.3, 0.48, 0.68, 0.88, 0.96, 0.9, 0.76, 0.6, 0.46, 0.36, 0.3, 0.28];
+const sensors = (f) => {
+  const p = stage();
+  const heat = HEAT[f];
+  const on = f >= 4;
+  const warm = heat > 0.8 ? '#ff5a4a' : heat > 0.55 ? '#ffa53c' : GREEN;
+  // Gráfico com o histórico e o limite tracejado
+  const chart = piece(26, 16, (r) => {
+    r(0, 0, 26, 16, '#d8d0f0');
+    r(1, 1, 24, 14, '#150f2e');
+    for (let x = 2; x < 24; x += 4) r(x, 4, 2, 1, '#a85a9c');
+    for (let k = 0; k <= f; k++) r(1 + k * 2, 13 - Math.round(HEAT[k] * 10), 2, 1, HEAT[k] > 0.8 ? '#ff5a4a' : HEAT[k] > 0.55 ? '#ffa53c' : GREEN);
+  });
+  p.blit(chart, 3, 3);
+  // Fios: do termômetro à placa e da placa ao ventilador
+  p.rect(38, 14, 8, 1, C.purpleLight).rect(62, 14, 14, 1, C.purpleLight);
+  if (f > 0 && f < 4) p.rect(36 + f * 3, 13, 3, 3, warm);
+  if (f === 3 || f === 4) p.rect(64 + (f - 3) * 7, 13, 3, 3, GREEN);
+  const tube = piece(7, 28, (r) => {
+    r(1, 0, 5, 22, '#f4efff');
+    r(0, 20, 7, 7, '#f4efff');
+    r(2, 2, 3, 19, '#cfc4ee');
+    const h = Math.round(heat * 17);
+    r(2, 20 - h, 3, h + 2, warm);
+    r(1, 21, 5, 5, warm);
+    r(2, 22, 1, 1, '#ffffff');
+  });
+  p.blit(tube, 32, 8);
+  const board = piece(17, 12, (r) => {
+    r(0, 0, 17, 12, '#1f8f5a');
+    r(0, 0, 17, 1, '#6fe0a0');
+    r(4, 3, 8, 6, '#14102a');
+    r(5, 4, 3, 1, '#7d82a6');
+    for (let k = 1; k < 16; k += 2) r(k, 11, 1, 1, C.gold);
+    r(14, 3, 2, 2, on ? (f % 2 ? '#8ffcf0' : GREEN) : '#0f5a38');
+  });
+  p.blit(board, 45, 8);
+  // Ventilador
+  const fan = piece(26, 36, (r, pix) => {
+    r(12, 24, 3, 9, '#7d82a6');
+    r(6, 33, 15, 3, '#4e5272');
+    pix.ellipse(14, 13.5, 12.5, 12.5, '#a9adc8').ellipse(14, 13.5, 10.8, 10.8, '#251850');
+    const a = on ? f * 0.7 : 0.4;
+    for (let k = 0; k < 3; k++) {
+      const t = a + (k * Math.PI * 2) / 3;
+      pix.poly([[14, 13.5], [14 + Math.cos(t) * 10, 13.5 + Math.sin(t) * 10], [14 + Math.cos(t + 0.7) * 9, 13.5 + Math.sin(t + 0.7) * 9]], on ? C.crystal : '#7d82a6');
+    }
+    pix.ellipse(14, 13.5, 2.4, 2.4, C.gold);
+  });
+  p.blit(fan, 74, FLOOR - 37);
+  // Vento na direção do slime
+  if (on) for (const [y, off, w] of [[25, 0, 9], [30, 13, 12], [35, 6, 8]]) for (let k = 0; k < 2; k++) {
+    const x = 70 - ((f * 6 + off + k * 24) % 46);
+    if (x > 41 && x + w < 74) p.rect(x, y, w, 1, '#d6fffa');
+  }
+  // O slime sua, derrete e se recupera
+  const hot = heat > 0.55;
+  const body = slime(hot ? 1 : f % 2);
+  if (hot) body.swap('#5ad66a', heat > 0.8 ? '#f08a4a' : '#c8c44a').swap('#b6ff9a', '#ffe6a8').swap('#2f9a4a', heat > 0.8 ? '#b8483a' : '#8a8a2c');
+  p.blit(body, 9, FLOOR - 13);
+  if (hot) for (const [x, y] of f % 2 ? [[7, 31], [25, 29]] : [[6, 34], [26, 33]]) p.rect(x, y, 1, 2, '#8fd4ff');
+  return p;
+};
+
 /** Agentes de IA: a orbe pega as tarefas de um lado e entrega resolvidas do outro. */
 const agent = (f) => {
   const p = stage();
@@ -242,4 +307,4 @@ export const field = (f) => {
   return p;
 };
 
-export const SCENES = { automacao: automation, integracao: integration, web: website, ia: agent };
+export const SCENES = { automacao: automation, integracao: integration, web: website, sensores: sensors, ia: agent };
