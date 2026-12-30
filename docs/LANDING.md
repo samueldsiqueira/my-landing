@@ -27,17 +27,32 @@ Cada serviço tem um diorama de 12 quadros desenhado em `scripts/pixel/scenes.mj
 quadro é o serviço pronto: é nele que a cena descansa e o que aparece com movimento reduzido. Um
 serviço novo precisa da sua cena.
 
-## Pixel art que aparece e some
-- `Spot` reserva um lugar em uma área vazia. Um teste confere que nenhum encosta em texto, link,
-  botão ou foto, em várias larguras.
-- `PixelGuests` sorteia um lugar visível e um personagem de `public/game` que caiba nele. Chegar a uma
-  seção chama um na hora, e outros vêm a cada poucos segundos. São no máximo dois por vez, um no
-  celular.
-- `Portrait` troca a foto pelo mago.
-- As duas trocas passam pelas máscaras de `dither.css`, geradas por `npm run sprites`.
-- Com movimento reduzido, "Pausar animações" ou sem JavaScript, nada aparece nem se mexe.
+## O fundo: uma tela de jogo
+Da mais longe para a mais perto:
+- **Nebulosa** em pontilhado, desenhada em `scripts/pixel/nebula.mjs` e gerada por `npm run sprites`.
+  Nenhum tom passa de `#251a57`, para o texto de apoio manter contraste acima de 8:1.
+- **`SkyGame`**, um canvas fixo com estrelas em três planos, tarefas repetitivas em linha (envelope,
+  planilha, formulário...) e um robozinho que as resolve sozinho, como a tela de demonstração de um
+  fliperama. Clicar numa tarefa manda o robozinho resolver aquela e soma no placar. Atrás de texto tudo
+  se apaga, e ele só mira onde está livre.
+- **`Ridge`**, montanhas em linha na abertura e no contato.
 
-Para incluir um personagem, acrescente-o à lista `guests` em `PixelGuests.tsx`.
+## Visitantes em linha vetorial
+Entram pelas laterais, fazem uma cena ligada à seção, falam e saem. Tudo em `visitors/`:
+- `art.ts` tem os desenhos e `glyphs.ts` o alfabeto de traços das falas. São desenhos próprios.
+- `scenes.ts` tem as seis cenas, cada uma com a âncora que a chama: rebocador (título), satélites
+  (serviços), jipe (experiência), drone (startup), coruja (projetos) e avião de papel (contato).
+- `stage.ts` é o palco: entrar, mover, falar e cancelar. `freeSpot` acha o lugar vazio mais próximo para
+  a fala; sem lugar, a frase quebra em linhas e, por fim, não aparece.
+- `Visitors.tsx` toca uma cena por vez, a da seção no meio da tela. A mesma cena só volta depois de 45 s.
+
+Com `?qa=1`, o console tem `__visitors.play('jipe')`, `__visitors.speed(4)` e `__sky.tasks()`.
+
+`Portrait` troca a foto pelo mago com as máscaras de `dither.css`. Com movimento reduzido, "Pausar
+animações" ou sem JavaScript, ninguém entra e o fundo fica parado.
+
+O trecho do título que o rebocador puxa é `hero.tow`, em `src/content/landing.ts`: precisa fazer parte de
+`hero.title`.
 
 ## Cores e letras
 Dourado só no botão do WhatsApp, que acompanha a página no cabeçalho fixo e aparece na abertura,

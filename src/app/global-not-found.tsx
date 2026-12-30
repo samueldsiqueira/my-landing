@@ -10,7 +10,8 @@ export default function GlobalNotFound() {
   return (
     <html lang="pt-BR" className={landingFonts}>
       <body>
-        <div className="l-page">
+        <div className="l-root">
+          <div className="l-nebula" aria-hidden="true" />
           <main className="l-section l-lost">
             <h1>Esta página não existe.</h1>
             <p>O endereço pode ter mudado ou ter sido digitado errado.</p>

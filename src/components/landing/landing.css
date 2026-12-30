@@ -2,7 +2,7 @@
    Landing page. Noite roxa, letras grandes, e pixel art que aparece e some.
    Dourado só no botão do WhatsApp; ciano nos links e no emprego de hoje.
    ========================================================================= */
-.l-page {
+.l-root {
   --night: #150f2e;
   --dusk: #231849;
   --violet: #6534c4;
@@ -11,11 +11,12 @@
   --mist: #c3b7e4;
   --gold: #f6c853;
   --cyan: #5ff2e2;
-  --gutter: clamp(16px, 4.5vw, 72px);
+  /* Em telas muito largas, a margem cresce e o texto para em 1376 px; o fundo vai até as bordas. */
+  --gutter: max(clamp(16px, 4.5vw, 72px), (100% - 1376px) / 2);
   --gap: clamp(64px, 9vw, 136px);
 
-  max-width: 1520px;
-  margin: 0 auto;
+  position: relative;
+  isolation: isolate;
   overflow-x: clip;
   font-family: var(--font-text), system-ui, sans-serif;
   font-size: 1.0625rem;
@@ -24,16 +25,16 @@
   background: var(--night);
 }
 
-.l-page :focus-visible {
+.l-root :focus-visible {
   outline: 3px solid var(--cyan);
   outline-offset: 4px;
 }
 
-.l-page main:focus {
+.l-root main:focus {
   outline: none;
 }
 
-.l-page :is(h1, h2, .l-year, .l-service-text h3, .l-path h3) {
+.l-root :is(h1, h2, .l-year, .l-service-text h3, .l-path h3) {
   font-family: var(--font-display), system-ui, sans-serif;
   font-stretch: 82%;
   font-weight: 700;
@@ -41,12 +42,12 @@
   text-wrap: balance;
 }
 
-.l-page h2 {
+.l-root h2 {
   font-size: clamp(2.25rem, 5vw, 4.25rem);
   line-height: 0.98;
 }
 
-.l-page h3 {
+.l-root h3 {
   font-size: 1.1875rem;
   font-weight: 650;
   line-height: 1.25;
@@ -169,6 +170,7 @@ html:not([data-motion]) [data-js-only] {
 
 .l-outline {
   color: var(--ink);
+  background: rgb(21 15 46 / 0.88);
   box-shadow: inset 0 0 0 2px var(--mist);
 }
 
@@ -205,6 +207,7 @@ html:not([data-motion]) [data-js-only] {
 /* No celular tudo cabe na primeira tela: a foto divide a linha com o texto, e quem aparece fica ao
    lado dos botões. Os dois blocos somem do layout (contents) para as partes se misturarem. */
 .l-hero {
+  position: relative;
   display: grid;
   grid-template:
     'title title'
@@ -591,13 +594,6 @@ html[data-motion='full'] .l-diorama[data-loop] > span {
     align-items: center;
     gap: 40px;
   }
-
-  .l-after .l-spot {
-    order: 1;
-    width: 100%;
-    height: 84px;
-    margin: 0;
-  }
 }
 
 /* ---------------------------------------------------------------- startup */
@@ -606,7 +602,8 @@ html[data-motion='full'] .l-diorama[data-loop] > span {
   gap: 28px;
   margin-top: var(--gap);
   padding-block: clamp(40px, 5vw, 80px);
-  background: var(--dusk);
+  background: rgb(37 26 87 / 0.62);
+  border-block: 1px solid var(--line);
 }
 
 .l-startup > div:first-child {
@@ -634,21 +631,10 @@ html[data-motion='full'] .l-diorama[data-loop] > span {
   border-bottom: 1px solid var(--line);
 }
 
-.l-startup .l-spot {
-  display: none;
-}
-
 @media (min-width: 900px) {
   .l-startup {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     gap: 48px;
-  }
-
-  .l-startup .l-spot {
-    display: block;
-    height: auto;
-    min-height: 100px;
-    margin-top: 16px;
   }
 }
 
@@ -720,7 +706,7 @@ html[data-motion] .l-projects[data-paged] {
 }
 
 .l-pager button[aria-disabled='true'] {
-  color: #8d80b8;
+  color: #a093cc;
   cursor: default;
 }
 
@@ -773,7 +759,7 @@ html[data-motion] .l-projects[data-paged] {
   background: var(--night);
 }
 
-.l-page .l-play .l-play-box h2 {
+.l-root .l-play .l-play-box h2 {
   font-family: var(--font-pixel), monospace;
   font-size: clamp(2rem, 4vw, 3rem);
   letter-spacing: 0;
@@ -857,6 +843,7 @@ html[data-motion='full'] .l-scene-hero .l-strip {
 
 /* ---------------------------------------------------------------- contato */
 .l-contact {
+  position: relative;
   display: grid;
   gap: 20px;
   padding-bottom: 28px;
@@ -927,107 +914,182 @@ html[data-motion='full'] .l-scene-hero .l-strip {
   }
 }
 
-/* ---------------------------------------------------------------- pixel art que aparece e some */
-.l-spot {
-  position: relative;
-  display: block;
-  flex: 1;
-  min-width: 0;
-  height: 76px;
-  pointer-events: none;
-}
-
-/* Ao lado do título: ocupa o respiro acima dele em vez de criar mais um vazio. */
-.l-head .l-spot {
-  margin-top: -40px;
-}
-
-.l-head .l-spot + .l-spot,
-.l-background .l-spot {
-  display: none;
-}
-
-/* No celular, à direita do botão do WhatsApp. */
-:is(.l-contact, .l-after) .l-spot {
-  justify-self: end;
-  width: calc(100% - 232px);
-  margin-bottom: -84px;
-}
-
-/* No celular, à direita dos botões da abertura. */
-.l-spot-hero {
-  flex: none;
-  grid-column: 1 / -1;
-  grid-row: 3;
-  align-self: end;
-  justify-self: end;
-  width: calc(100% - 232px);
-  height: 108px;
-}
-
-.l-guest {
+/* ---------------------------------------------------------------- o fundo: uma tela de jogo */
+/* Da mais longe para a mais perto: nebulosa em pontilhado, estrelas e tarefas (canvas), montanhas,
+   conteúdo e, por cima, os visitantes. */
+.l-nebula {
   position: absolute;
-  bottom: 0;
-  display: block;
+  z-index: -3;
+  inset: 0;
+  overflow: hidden;
+  background:
+    url(/landing/nebula-roxa.png) calc(50% + 260px) -190px,
+    url(/landing/nebula-azul.png) calc(50% - 760px) 1050px,
+    url(/landing/nebula-roxa.png) calc(50% + 820px) 2350px,
+    url(/landing/nebula-azul.png) calc(50% - 420px) calc(100% - 1500px),
+    url(/landing/nebula-roxa.png) calc(50% + 460px) calc(100% + 120px);
+  background-repeat: no-repeat;
+  /* Cada ponto do pontilhado vira um quadrado de 4 px. */
+  background-size: 1920px 1320px;
   image-rendering: pixelated;
 }
 
-.l-guest-art,
-.l-guest-hero,
-.l-guest-portal {
-  position: absolute;
-  bottom: 0;
-  display: block;
-  overflow: hidden;
-}
-
-.l-guest-art {
+.l-canvas {
+  position: fixed;
+  z-index: -2;
   inset: 0;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
 }
 
-.l-guest-portal {
-  left: 0;
-  width: calc(26 * var(--cell));
-  height: calc(52 * var(--cell));
+/* Mira sobre uma tarefa que dá para resolver. */
+html[data-aim] {
+  cursor: crosshair;
 }
 
-.l-guest-hero {
+.l-score {
+  position: fixed;
+  z-index: 6;
+  bottom: 20px;
+  left: 20px;
+  background: rgb(21 15 46 / 0.94);
+  box-shadow: 0 0 0 1px var(--line);
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 12px;
+  transition:
+    opacity 180ms steps(3),
+    translate 180ms steps(3),
+    visibility 0s 180ms;
+  visibility: hidden;
+}
+
+.l-score[data-showing] {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 0s;
+  visibility: visible;
+}
+
+.l-score path,
+.l-visitor path,
+.l-speech path,
+.l-signal path,
+.l-ridge path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.l-ridge {
+  position: absolute;
+  z-index: -1;
   right: 0;
-  width: calc(40 * var(--cell));
-  height: calc(54 * var(--cell));
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: clamp(84px, 13vw, 340px);
+  border-bottom: 1px solid #5b46ad;
 }
 
-@media (min-width: 900px) {
-  .l-spot {
-    height: 164px;
-  }
-
-  .l-head .l-spot {
-    margin-top: calc(12px - min(108px, var(--gap)));
-  }
-
-  .l-head .l-spot + .l-spot,
-  .l-background .l-spot {
-    display: block;
-  }
-
-  .l-background .l-spot {
-    height: 112px;
-    margin-top: 16px;
-  }
-
-  .l-spot-hero {
-    width: 100%;
-    height: 164px;
-  }
-
-  .l-contact .l-spot {
-    align-self: end;
-    width: 100%;
-    margin-bottom: 0;
-  }
+.l-ridge path {
+  stroke-width: 1.2;
 }
 
+.l-ridge .l-ridge-far {
+  stroke: #3a2c70;
+}
+
+.l-ridge .l-ridge-fill {
+  fill: rgb(21 15 46 / 0.86);
+  stroke: none;
+}
+
+.l-ridge .l-ridge-facets {
+  stroke: #37296b;
+}
+
+.l-ridge .l-ridge-near {
+  stroke: #6a53bd;
+  stroke-width: 1.5;
+}
+
+/* ---------------------------------------------------------------- visitantes em linha vetorial */
+.l-layer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.l-visitor,
+.l-speech,
+.l-signal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  will-change: transform;
+}
+
+.l-visitor {
+  filter: drop-shadow(0 0 5px rgb(148 97 234 / 0.9));
+}
+
+.l-visitor path {
+  marker: url(#l-vertex);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#l-vertex circle {
+  fill: #ffffff;
+}
+
+.l-visitor [data-part='flame'] {
+  stroke: var(--cyan);
+  transform-origin: left center;
+}
+
+.l-visitor [data-part='rain'] {
+  stroke: var(--cyan);
+  stroke-dasharray: 3 10;
+  marker: none;
+}
+
+.l-visitor [data-part='spokes'],
+.l-visitor [data-part='rope'],
+.l-visitor [data-part='eyes'] {
+  marker: none;
+}
+
+.l-visitor[data-visitor='owl'] [data-part='left'] {
+  transform-origin: right center;
+}
+
+.l-visitor[data-visitor='owl'] [data-part='right'] {
+  transform-origin: left center;
+}
+
+.l-signal path {
+  stroke: var(--cyan);
+}
+
+.l-speech path {
+  stroke-dasharray: 1;
+  stroke-width: 1.9;
+}
+
+[data-tow] {
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------- folhas de quadros e outras páginas */
 .l-lost {
   min-height: 100svh;
 }
@@ -1054,7 +1116,11 @@ html[data-motion='full'] .l-scene-hero .l-strip {
 
 @media print {
   .l-play,
-  .l-spot,
+  .l-canvas,
+  .l-nebula,
+  .l-ridge,
+  .l-layer,
+  .l-score,
   .l-pager,
   [data-js-only] {
     display: none !important;

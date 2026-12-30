@@ -9,6 +9,7 @@ import { BIOMES, farLayer, groundTile } from './world.mjs';
 import * as P from './props.mjs';
 import { writeDither } from './dither.mjs';
 import { SCENES, SCENE_FRAMES } from './scenes.mjs';
+import { NEBULAS } from './nebula.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../public/game');
 const save = (name, pix) => pix.save(join(out, `${name}.png`));
@@ -66,7 +67,10 @@ tile(180, 6).save(join(appDir, 'apple-icon.png'));
 for (const [id, draw] of Object.entries(SCENES))
   sheet(Array.from({ length: SCENE_FRAMES }, (_, f) => draw(f))).save(join(out, `../landing/service-${id}.png`));
 
-// Máscaras com que a pixel art aparece e some na landing.
+// Fundo da landing.
+for (const [name, draw] of Object.entries(NEBULAS)) draw().save(join(out, `../landing/${name}.png`));
+
+// Máscaras com que a foto se desfaz e vira o mago.
 writeDither(join(dirname(fileURLToPath(import.meta.url)), '../../src/components/landing/dither.css'));
 
 console.log(`arte gerada em ${out}`);
