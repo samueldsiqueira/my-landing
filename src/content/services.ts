@@ -1,5 +1,6 @@
 // Serviços da landing page. Só fatos: "proof" aponta para um trabalho que existe (empregos em
-// profile.ts, a startup em landing.ts, este site), e os exemplos de "result" descrevem o serviço, não um cliente.
+// profile.ts, a startup em landing.ts, este site, projetos que o Samuel confirmou), e os exemplos de
+// "result" descrevem o serviço, não um cliente.
 import { person } from './profile';
 
 export interface Service {
@@ -62,7 +63,9 @@ export const services: Service[] = [
     id: 'ia',
     name: 'Agentes de IA',
     result: 'Agentes ligados aos seus sistemas, para tirar etapas manuais de um processo.',
-    proof: 'Veja: este site foi construído com o Claude Code, comigo definindo o que fazer e validando cada entrega.',
+    // Dois exemplos entre outros. O jogo vai sem nome e sem detalhe.
+    proof:
+      'Faço hoje, em vários projetos: num jogo online, oito agentes cuidam do código, dos requisitos aos testes, e eu decido o que entra. No SkillGuard, ferramenta de segurança que fiz em um curso de IA, um agente corrige as regras e outro tenta burlar cada correção.',
     tools: ['Claude Code', 'Gemini', 'Kiro', 'Antigravity'],
     ask: 'Falar sobre agentes de IA',
     message: 'Olá, Samuel! Vi o seu site e quero usar agentes de IA.',
